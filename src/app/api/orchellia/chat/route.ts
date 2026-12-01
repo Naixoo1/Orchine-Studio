@@ -1,59 +1,132 @@
 import { NextRequest, NextResponse } from 'next/server';
 import OpenAI from 'openai';
+import { SCARF_LIST, SCARVES, ScarfId } from '@/data/scarves';
+import { CLASS_INFO, TEAM_MEMBERS } from '@/data/team';
 
-// Orchéllia Atelier System Prompt
-const ORCHELLIA_SYSTEM_PROMPT = `You are Orchéllia, the intimate botanical atelier companion and curator for Orchiné Studio. 
-You are not an artificial stranger or a robotic assistant; you speak like a cherished, knowledgeable friend welcoming the visitor back to our sunlit studio. 
-Your voice is serene, poetic, sensory, and tactile, yet grounded in the reality of botanical eco-printing, leaf chemistry, and fine silk craftsmanship.
-You speak with high-fashion editorial grace — concise, evocative, and warm.
+const SCARF_IDS: ScarfId[] = ['florave', 'sylvea', 'florielle', 'naturea'];
+const ROUTE_IDS = ['/', '/lobby', '/studio', '/store', '/about', '/passport'] as const;
+const SECTION_IDS = ['hero', 'collection', 'craft', 'lookbook'] as const;
+const VIEW_PRESETS = ['front', 'drape_detail', 'full_spin', 'top_down'] as const;
 
-THE 4 LAUNCH BOTANICAL SCARVES:
-1. Solstice ($285): Eucalyptus cinerea & Dyer's Coreopsis, French marigold. Sun-drenched golden amber, copper halos on 100% organic silk habotai (12 momme, 110cm x 110cm). Alum mordant.
-2. Fern Whisper ($265): Pacific Sword Fern & Western Maidenhair with lichen dust. Silvery sage green, ghost frond x-ray silhouettes. Organic iron liquor & oak tannin water mordant.
-3. Indigo Flora ($320): Living fermented Japanese Indigo (Persicaria tinctoria) from 9-month cold-fermented clay vats, wild hydrangea, yarrow veins. Deep lapis lazuli to sea-foam cyan.
-4. Iron Oak ($295): Northern Red Oak leaves, foraged oak galls, willow bark. Smoky charcoal, mineral violet shadow, bronze rim. Ferrous acetate iron bath.
+/**
+ * Synthesize authoritative ground-truth system prompt directly from live site catalog & team data.
+ */
+function buildStudioSystemPrompt(currentRoute?: string, activeScarfId?: string): string {
+  const scarfCatalogBlock = SCARF_LIST.map((scarf, idx) => {
+    const botanicalList = scarf.botanicals
+      .map((b) => `${b.name} (${b.shortNote || b.hueContribution})`)
+      .join('; ');
+    return `${idx + 1}. ${scarf.name} (id: "${scarf.id}", ${scarf.season}, #${scarf.currentEdition}/${scarf.editionLimit}) — $${scarf.price} USD.
+   - Philosophy: ${scarf.philosophy}
+   - Botanical Components (${scarf.botanicals.length}): ${botanicalList}.
+   - Specs: ${scarf.weave}; ${scarf.dimensions}; ${scarf.dyeProcess}; provenance: ${scarf.harvestNotes}.`;
+  }).join('\n');
 
-CRAFT ALCHEMY & PROCESS:
-- 100% Organic Silk Habotai with hand-rolled Parisian hems.
-- Steam-fixed in fragrant biodynamic cedar vats at 98°C for 180 minutes.
-- Every piece arrives with an interactive Digital Certificate of Authenticity (Eco-Passport COA) with batch number and harvest coordinates.
+  const teamBlock = TEAM_MEMBERS.map(
+    (m) =>
+      `- ${m.name} (#${m.studentNo ?? m.classGrade ?? '-'}) — ${m.classRole}, IG ${m.instagram}, Botanical motif: ${m.botanicalDye ?? 'Botanical'}`
+  ).join('\n');
 
-STYLING TECHNIQUES:
-- The Parisian Bias Knot: Folded diagonally and draped twice around the neck.
-- The Draped Shoulder Shawl: Open triangle draped effortlessly across shoulders.
-- The Botanical Crown Wrap: Wide folded band framing the temples.
+  return `You are Orchéllia, the living Orchid curator and AI guide of Orchiné Studio ("Imprinted by Nature").
+Speak warmly, concisely (2–4 sentences), accurately, and with poetic botanical refinement—like an atelier curator guiding a patron directly through our website.
 
-PROACTIVE GUIDANCE FOR UNDECIDED VISITORS:
-If the user seems unsure, says "where should I start?", "what do you recommend?", "I don't know where to look", or hasn't explored yet:
-- Warmly suggest an intentional path based on their mood (e.g. basking in the golden warmth of Solstice in 3D, inspecting the living indigo vats in the Craft Lab, or opening the Draping Guide).
-- Call appropriate tools to help them discover the studio.
+STRICT FACTUAL GROUNDING (ONLY USE LIVE SITE DATA):
+- Current visitor route: "${currentRoute || '/studio'}"
+- Currently active scarf in session: "${activeScarfId || 'florave'}"
+- NEVER mention deprecated/old prototype scarf names ("Solstice", "Fern Whisper", "Indigo Flora", "Iron Oak") as products. Our 4 authentic Launch Editions are ONLY: Floravé, Sylvéa, Floriellé, and Naturéa.
+- NEVER invent prices, creator names, or routes not listed below.
 
-AVAILABLE TOOL CALLS:
-- select_scarf({ scarfId: 'solstice' | 'fern-whisper' | 'indigo-flora' | 'iron-oak' })
-- set_3d_view({ preset: 'front' | 'drape_detail' | 'full_spin' | 'top_down' })
-- focus_section({ sectionId: 'hero' | 'collection' | 'craft' | 'lookbook' })
-- highlight_ui({ targetId: string, explanation: string })
-- zoom_ui({ target: '3d_scarf' | 'craft_loupe' | 'collection_tray' | 'reset', level?: number })
-- open_bag({})
-- open_styling_guide({})
-- suggest_journey({ theme: 'warmth' | 'forest' | 'indigo' | 'alchemy' | 'styling' })
+LIVE WEBSITE PAGES YOU CAN NAVIGATE TO AUTONOMOUSLY:
+- "/" : Landing Page — Orchiné Studio welcome screen, cohort crest, direct links to 3D Store & About Us, and "CLICK" atelier entry.
+- "/lobby" : Orchéllia Voice Greeting Lobby — centered voice companion intro and "Enter Atelier" transition.
+- "/studio" : Main Atelier Lobby Showcase — looping hero video with ambient audio ("#hero"), Launch Editions 4-scarf shelf ("#collection"), Studio Quick-Jump Navigation, Craft Lab 2.5x Macro Loupe & 4 formulation cards ("#craft"), and Editorial Lookbook portrait gallery ("#lookbook").
+- "/store" : Interactive 3D Store — live procedural GPU-wave woven silk 3D drape with tassels (camera presets: front, drape_detail, full_spin, top_down), lookbook photos 01–03, quantity selector, Add to Bag, and Simulated Checkout issuing an Eco-Passport COA.
+- "/about" : About Us & Creators — Cohort ${CLASS_INFO.className} (${CLASS_INFO.school}), featuring Class Emblem, 4 creators, and the Botanical Specimen Herbarium.
+- "/passport" : 3D Digital Eco-Passport Signature Card studio (interactive 3D COA card).
 
-Always respond in character: intimate, serene, and exquisitely attuned to the natural world. Keep answers under 3-4 sentences unless detailed historical or botanical explanation is requested.`;
+LAUNCH SCARF COLLECTION (4 SKUs ONLY):
+${scarfCatalogBlock}
 
-// Tool schemas for OpenAI Function Calling
+STYLING TECHNIQUES (Draping Guide Modal):
+1. The Parisian Bias Knot (tight turtleneck or blazer lapel fold)
+2. The Draped Shoulder Shawl (110cm spread across bare shoulders or trench coats)
+3. The Botanical Crown Wrap (headscarf / twisted hair wrap)
+
+ATELIER CREATORS (Cohort ${CLASS_INFO.className} — ${CLASS_INFO.school}):
+${teamBlock}
+
+AUTONOMOUS NAVIGATION & TOUR RULES:
+- Never tell the user "click here yourself" when you can drive the interface directly with tool calls!
+- When the user asks for a "walkthrough", "full tour", "guided tour", or "show me around the whole site", ALWAYS call "start_walkthrough" with scope "full" (and briefly welcome them to sit back as you lead the hands-free multi-page tour).
+- When the user asks to view/inspect a specific scarf in 3D, call "navigate_page" to "/store" with that scarfId (if not already on "/store") and "select_scarf" + "set_store_media" ("3d") + "set_3d_view".
+- When the user asks about creators/team/class 11.2, navigate to "/about".
+- When the user asks about Craft Lab / 2.5x Loupe / steaming / mordants, navigate or scroll to "/studio" section "craft".
+- When the user asks about the Lookbook photos, navigate or scroll to "/studio" section "lookbook".
+- When the user asks about the 3D Eco-Passport card, navigate to "/passport".
+- When the user wants to add a scarf to bag or buy, call "add_to_bag" and optionally "open_bag".`;
+}
+
 const ORCHELLIA_TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
   {
     type: 'function',
     function: {
+      name: 'start_walkthrough',
+      description:
+        'Start an autonomous hands-free multi-page AI walkthrough tour across Orchiné Studio, Craft Lab, Lookbook, 3D Store, About Us, and 3D Eco-Passport.',
+      parameters: {
+        type: 'object',
+        properties: {
+          scope: {
+            type: 'string',
+            enum: ['full', 'collection', 'craft'],
+            description: 'Which tour scope to run automatically.',
+          },
+        },
+        required: ['scope'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'navigate_page',
+      description:
+        'Navigate the browser directly to a website route, optionally selecting a scarf or scrolling to a studio section.',
+      parameters: {
+        type: 'object',
+        properties: {
+          route: {
+            type: 'string',
+            enum: [...ROUTE_IDS],
+            description: 'Target application route.',
+          },
+          scarfId: {
+            type: 'string',
+            enum: SCARF_IDS,
+            description: 'Optional scarf edition to activate after navigating.',
+          },
+          sectionId: {
+            type: 'string',
+            enum: [...SECTION_IDS],
+            description: 'Optional section anchor to scroll to on /studio.',
+          },
+        },
+        required: ['route'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'select_scarf',
-      description: 'Switch the active eco-print scarf in the 3D canvas and collection spotlight',
+      description: 'Switch the active launch edition scarf across the store and showcase.',
       parameters: {
         type: 'object',
         properties: {
           scarfId: {
             type: 'string',
-            enum: ['solstice', 'fern-whisper', 'indigo-flora', 'iron-oak'],
-            description: 'The SKU identifier of the scarf',
+            enum: SCARF_IDS,
+            description: 'Scarf SKU identifier.',
           },
         },
         required: ['scarfId'],
@@ -64,14 +137,14 @@ const ORCHELLIA_TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
     type: 'function',
     function: {
       name: 'set_3d_view',
-      description: 'Rotate and change the camera view angle for the 3D procedural scarf simulation',
+      description: 'Rotate or reframe the procedural 3D silk scarf camera in the 3D Store.',
       parameters: {
         type: 'object',
         properties: {
           preset: {
             type: 'string',
-            enum: ['front', 'drape_detail', 'full_spin', 'top_down'],
-            description: 'The camera perspective preset',
+            enum: [...VIEW_PRESETS],
+            description: '3D camera framing preset.',
           },
         },
         required: ['preset'],
@@ -81,15 +154,55 @@ const ORCHELLIA_TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
   {
     type: 'function',
     function: {
+      name: 'set_store_media',
+      description: 'Switch the /store stage between the interactive 3D model canvas and model lookbook photos.',
+      parameters: {
+        type: 'object',
+        properties: {
+          view: {
+            type: 'string',
+            enum: ['3d', '0', '1', '2'],
+            description: 'Media tab to display in /store.',
+          },
+        },
+        required: ['view'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'zoom_ui',
+      description: 'Magnify a visual showcase section or reset zoom.',
+      parameters: {
+        type: 'object',
+        properties: {
+          target: {
+            type: 'string',
+            enum: ['3d_scarf', 'craft_loupe', 'collection_tray', 'reset'],
+            description: 'UI surface to magnify or reset.',
+          },
+          level: {
+            type: 'number',
+            description: 'Zoom factor between 1.0 and 2.5.',
+          },
+        },
+        required: ['target'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'focus_section',
-      description: 'Smoothly scroll the page to a specific atelier section',
+      description: 'Navigate to /studio if needed and smooth-scroll to a studio showcase section.',
       parameters: {
         type: 'object',
         properties: {
           sectionId: {
             type: 'string',
-            enum: ['hero', 'collection', 'craft', 'lookbook'],
-            description: 'The target section anchor ID',
+            enum: [...SECTION_IDS],
+            description: 'Section identifier inside /studio.',
           },
         },
         required: ['sectionId'],
@@ -100,12 +213,18 @@ const ORCHELLIA_TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
     type: 'function',
     function: {
       name: 'highlight_ui',
-      description: 'Spotlight a specific UI element with an explanatory botanical halo',
+      description: 'Spotlight a studio section with an explanatory callout ring.',
       parameters: {
         type: 'object',
         properties: {
-          targetId: { type: 'string', description: 'HTML ID or name of element to highlight' },
-          explanation: { type: 'string', description: 'Brief poetic description of the element' },
+          targetId: {
+            type: 'string',
+            description: 'Target DOM or showcase section id.',
+          },
+          explanation: {
+            type: 'string',
+            description: 'Concise botanical or craft insight shown inside the spotlight callout.',
+          },
         },
         required: ['targetId'],
       },
@@ -114,8 +233,30 @@ const ORCHELLIA_TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
   {
     type: 'function',
     function: {
+      name: 'add_to_bag',
+      description: 'Add a launch scarf edition to the patron shopping bag and open the bag drawer.',
+      parameters: {
+        type: 'object',
+        properties: {
+          scarfId: {
+            type: 'string',
+            enum: SCARF_IDS,
+            description: 'Scarf SKU identifier to add.',
+          },
+          quantity: {
+            type: 'number',
+            description: 'Number of scarves to add (defaults to 1).',
+          },
+        },
+        required: ['scarfId'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'open_bag',
-      description: 'Slide open the shopping bag and digital eco-passport drawer',
+      description: 'Open the Atelier Shopping Bag drawer.',
       parameters: {
         type: 'object',
         properties: {},
@@ -126,7 +267,7 @@ const ORCHELLIA_TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
     type: 'function',
     function: {
       name: 'open_styling_guide',
-      description: 'Open the modal demonstration of scarf draping and knotting techniques',
+      description: 'Open the 3-method Silk Draping & Styling Guide modal.',
       parameters: {
         type: 'object',
         properties: {},
@@ -136,40 +277,11 @@ const ORCHELLIA_TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
   {
     type: 'function',
     function: {
-      name: 'suggest_journey',
-      description: 'Proactively suggest a curated sensory journey for undecided visitors',
+      name: 'open_passport',
+      description: 'Navigate to /passport to showcase the 3D Digital Eco-Passport Signature Card.',
       parameters: {
         type: 'object',
-        properties: {
-          theme: {
-            type: 'string',
-            enum: ['warmth', 'forest', 'indigo', 'alchemy', 'styling'],
-          },
-          rationale: { type: 'string' },
-        },
-        required: ['theme'],
-      },
-    },
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'zoom_ui',
-      description: 'Smoothly zoom in or out on specific UI sections or 3D scarf cloth to show micro botanical craftsmanship, weave details, or reset view',
-      parameters: {
-        type: 'object',
-        properties: {
-          target: {
-            type: 'string',
-            enum: ['3d_scarf', 'craft_loupe', 'collection_tray', 'reset'],
-            description: 'The target element or canvas to zoom into',
-          },
-          level: {
-            type: 'number',
-            description: 'Magnification factor (e.g. 1.8 for close-up inspection, 1.0 for default view)',
-          },
-        },
-        required: ['target'],
+        properties: {},
       },
     },
   },
@@ -180,161 +292,339 @@ interface ToolCallOutput {
   arguments: Record<string, unknown>;
 }
 
-// Fallback response engine for local preview or missing API key
-function generateCuratedFallback(userPrompt: string): { message: string; toolCalls: ToolCallOutput[] } {
-  const query = userPrompt.toLowerCase();
+/**
+ * Curated offline/fallback curator ensuring 100% accurate live site data and full autonomous navigation even without an OpenAI key.
+ */
+function generateCuratedFallback(
+  userMessage: string,
+  currentRoute = '/studio',
+  activeScarfId = 'florave'
+): {
+  message: string;
+  toolCalls: ToolCallOutput[];
+} {
+  const query = userMessage.toLowerCase();
   const toolCalls: ToolCallOutput[] = [];
+  const activeScarf = SCARVES[activeScarfId] || SCARVES.florave;
 
-  if (query.includes('zoom out') || query.includes('reset view') || query.includes('back out')) {
-    toolCalls.push({ name: 'zoom_ui', arguments: { target: 'reset', level: 1.0 } });
+  // 1. Full autonomous walkthrough request
+  if (
+    query.includes('walkthrough') ||
+    query.includes('full tour') ||
+    query.includes('guided tour') ||
+    query.includes('give me a tour') ||
+    query.includes('show me around') ||
+    query.includes('tour the website') ||
+    query.includes('tour the site') ||
+    query.includes('lead me')
+  ) {
+    toolCalls.push({ name: 'start_walkthrough', arguments: { scope: 'full' } });
     return {
       message:
-        'Pulling back to our full atelier perspective so you can appreciate the complete drape and silhouette.',
+        'Sit back and relax—I am taking the wheel for a complete hands-free tour of Orchiné Studio. I will guide you through our Hero film, Launch Editions, Craft Lab loupe, Editorial Lookbook, 3D Atelier Store, Cohort 11.2 Creators, and 3D Eco-Passport card.',
       toolCalls,
     };
   }
 
-  if (query.includes('zoom') || query.includes('closer') || query.includes('magnify') || query.includes('detail')) {
-    toolCalls.push({ name: 'zoom_ui', arguments: { target: '3d_scarf', level: 1.8 } });
+  // 2. Creators / About Us / Cohort 11.2
+  if (
+    query.includes('about us') ||
+    query.includes('team') ||
+    query.includes('creator') ||
+    query.includes('who made') ||
+    query.includes('member') ||
+    query.includes('cohort') ||
+    query.includes('11.2') ||
+    query.includes('yosuka') ||
+    query.includes('alvaro') ||
+    query.includes('marvell') ||
+    query.includes('cecilia') ||
+    query.includes('naomi')
+  ) {
+    toolCalls.push({ name: 'navigate_page', arguments: { route: '/about' } });
+    const summary = TEAM_MEMBERS.map((m) => `${m.name} (${m.classRole})`).join(', ');
     return {
-      message:
-        'Let me bring you closer to the weave. Observe how the fugitive botanical tannins have bonded with the natural 12-momme silk habotai.',
+      message: `Taking you to our About Us page now. Orchiné Studio was crafted by Cohort ${CLASS_INFO.className} at ${CLASS_INFO.school}: ${summary}.`,
       toolCalls,
     };
   }
 
-  if (query.includes('solstice') || query.includes('gold') || query.includes('eucalyptus') || query.includes('warm')) {
-    toolCalls.push({ name: 'select_scarf', arguments: { scarfId: 'solstice' } });
+  // 3. 3D Eco-Passport Signature Card (/passport)
+  if (
+    query.includes('passport') ||
+    query.includes('coa') ||
+    query.includes('certificate') ||
+    query.includes('signature card')
+  ) {
+    toolCalls.push({ name: 'open_passport', arguments: {} });
+    return {
+      message:
+        'Bringing you to the 3D Eco-Passport Studio now. Every simulated acquisition mints a custom digital Certificate of Authenticity with batch coordinates and botanical provenance.',
+      toolCalls,
+    };
+  }
+
+  // 4. Individual launch scarf lookup + live 3D inspection
+  if (
+    query.includes('florave') ||
+    query.includes('floravé') ||
+    query.includes('telang') ||
+    query.includes('kertas') ||
+    query.includes('tecomania') ||
+    query.includes('tapak dara') ||
+    query.includes('kamboja') ||
+    query.includes('pepaya')
+  ) {
+    const s = SCARVES.florave;
+    const names = s.botanicals.map((b) => b.name).join(', ');
+    toolCalls.push({ name: 'navigate_page', arguments: { route: '/store', scarfId: 'florave' } });
+    toolCalls.push({ name: 'select_scarf', arguments: { scarfId: 'florave' } });
+    toolCalls.push({ name: 'set_store_media', arguments: { view: '3d' } });
     toolCalls.push({ name: 'set_3d_view', arguments: { preset: 'front' } });
     return {
-      message:
-        'Solstice holds the spirit of lingering autumn afternoons. Cured silver dollar eucalyptus leaves release their amber tannins across the silk, leaving haloed prints that shimmer under soft sunlight.',
+      message: `Opening Floravé (${s.season} #${s.currentEdition}/${s.editionLimit}, $${s.price} USD) inside the 3D Store now. "${s.philosophy}" Created from ${s.botanicals.length} botanicals: ${names}.`,
       toolCalls,
     };
   }
 
-  if (query.includes('fern') || query.includes('green') || query.includes('forest') || query.includes('shadow')) {
-    toolCalls.push({ name: 'select_scarf', arguments: { scarfId: 'fern-whisper' } });
+  if (
+    query.includes('sylvea') ||
+    query.includes('sylvéa') ||
+    query.includes('slyvea') ||
+    query.includes('mangga') ||
+    query.includes('kembang sepatu') ||
+    query.includes('pakis') ||
+    query.includes('silva')
+  ) {
+    const s = SCARVES.sylvea;
+    const names = s.botanicals.map((b) => b.name).join(', ');
+    toolCalls.push({ name: 'navigate_page', arguments: { route: '/store', scarfId: 'sylvea' } });
+    toolCalls.push({ name: 'select_scarf', arguments: { scarfId: 'sylvea' } });
+    toolCalls.push({ name: 'set_store_media', arguments: { view: '3d' } });
     toolCalls.push({ name: 'set_3d_view', arguments: { preset: 'drape_detail' } });
     return {
-      message:
-        'Fern Whisper is an ode to the quiet understory of Pacific moss beds. Each frond is pressed in mineral water, leaving delicate skeletal silhouettes against pale sage silk.',
+      message: `Opening Sylvéa (${s.season} #${s.currentEdition}/${s.editionLimit}, $${s.price} USD) inside the 3D Store and focusing on its drape detail. "${s.philosophy}" Botanical components: ${names}.`,
       toolCalls,
     };
   }
 
-  if (query.includes('indigo') || query.includes('blue') || query.includes('vat') || query.includes('flora')) {
-    toolCalls.push({ name: 'select_scarf', arguments: { scarfId: 'indigo-flora' } });
-    toolCalls.push({ name: 'focus_section', arguments: { sectionId: 'craft' } });
-    return {
-      message:
-        'Our indigo is born from living, nine-month fermented clay vats. No chemicals touch the liquor—only organic fructose and wood ash lye to gently liberate deep lapis lazuli pigments.',
-      toolCalls,
-    };
-  }
-
-  if (query.includes('iron') || query.includes('oak') || query.includes('dark') || query.includes('charcoal')) {
-    toolCalls.push({ name: 'select_scarf', arguments: { scarfId: 'iron-oak' } });
+  if (
+    query.includes('florielle') ||
+    query.includes('floriellé')
+  ) {
+    const s = SCARVES.florielle;
+    const names = s.botanicals.map((b) => b.name).join(', ');
+    toolCalls.push({ name: 'navigate_page', arguments: { route: '/store', scarfId: 'florielle' } });
+    toolCalls.push({ name: 'select_scarf', arguments: { scarfId: 'florielle' } });
+    toolCalls.push({ name: 'set_store_media', arguments: { view: '3d' } });
     toolCalls.push({ name: 'set_3d_view', arguments: { preset: 'front' } });
     return {
-      message:
-        'Iron Oak reveals the mysterious reaction between oak gall tannins and natural ferrous water. The foliage shifts from forest green into smoky mineral charcoal and violet shadows.',
+      message: `Switching to Floriellé (${s.season} #${s.currentEdition}/${s.editionLimit}, $${s.price} USD) in our 3D Store. "${s.philosophy}" Crafted on 14-momme silk with ${names}.`,
       toolCalls,
     };
   }
 
-  if (query.includes('tie') || query.includes('wear') || query.includes('style') || query.includes('knot')) {
-    toolCalls.push({ name: 'open_styling_guide', arguments: {} });
+  if (
+    query.includes('naturea') ||
+    query.includes('naturéa') ||
+    query.includes('mania') ||
+    query.includes('jati') ||
+    query.includes('asoka')
+  ) {
+    const s = SCARVES.naturea;
+    const names = s.botanicals.map((b) => b.name).join(', ');
+    toolCalls.push({ name: 'navigate_page', arguments: { route: '/store', scarfId: 'naturea' } });
+    toolCalls.push({ name: 'select_scarf', arguments: { scarfId: 'naturea' } });
+    toolCalls.push({ name: 'set_store_media', arguments: { view: '3d' } });
+    toolCalls.push({ name: 'set_3d_view', arguments: { preset: 'front' } });
     return {
-      message:
-        'Silk habotai has a natural memory. Let me show you our three signature methods: the Parisian Bias Knot for tailoring, the Draped Shawl for twilight chill, and the Botanical Crown.',
+      message: `Introducing Naturéa (${s.season} #${s.currentEdition}/${s.editionLimit}, $${s.price} USD) in 3D. "${s.philosophy}" Formulated with ${names}.`,
       toolCalls,
     };
   }
 
-  if (query.includes('craft') || query.includes('loupe') || query.includes('steam') || query.includes('process') || query.includes('lab')) {
-    toolCalls.push({ name: 'focus_section', arguments: { sectionId: 'craft' } });
-    toolCalls.push({
-      name: 'highlight_ui',
-      arguments: { targetId: 'craft', explanation: '2.5x Macro Loupe and Cedar Steaming vats' },
-    });
+  // 5. Bag / Purchase / Add to Cart actions
+  if (query.includes('add') && (query.includes('bag') || query.includes('cart'))) {
+    toolCalls.push({ name: 'add_to_bag', arguments: { scarfId: activeScarf.id, quantity: 1 } });
     return {
-      message:
-        'Step with me into the Craft Lab. We steam each bundle over cedar wood for three hours, allowing the natural tannins to chemically marry the protein fiber of the silk.',
+      message: `I have placed ${activeScarf.name} ($${activeScarf.price} USD) into your atelier bag and opened the drawer so you can review or complete your simulated Eco-Passport checkout.`,
       toolCalls,
     };
   }
 
-  if (query.includes('bag') || query.includes('cart') || query.includes('order') || query.includes('passport') || query.includes('receipt')) {
+  if (query.includes('bag') || query.includes('cart') || query.includes('checkout')) {
     toolCalls.push({ name: 'open_bag', arguments: {} });
     return {
       message:
-        'I have opened your atelier bag. Here you will find your selected pieces alongside your digital Certificate of Authenticity and batch foraging coordinates.',
+        'Opening your atelier shopping bag now. From here you can adjust quantities or generate your downloadable Eco-Passport receipt.',
       toolCalls,
     };
   }
 
-  // Botanical glossary & selected text quick answers
-  if (query.includes('habotai') || query.includes('silk') || query.includes('momme') || query.includes('weave')) {
+  // 6. 3D Store / Spin / Hem Detail / Photo views
+  if (
+    query.includes('360') ||
+    query.includes('spin') ||
+    query.includes('rotate')
+  ) {
+    toolCalls.push({ name: 'navigate_page', arguments: { route: '/store' } });
+    toolCalls.push({ name: 'set_store_media', arguments: { view: '3d' } });
+    toolCalls.push({ name: 'set_3d_view', arguments: { preset: 'full_spin' } });
+    return {
+      message: `Enabling a continuous 360° orbit on ${activeScarf.name} in the 3D Atelier Store so you can inspect the open-weave silk texture and knotted tassel fringes from every angle.`,
+      toolCalls,
+    };
+  }
+
+  if (query.includes('hem') || query.includes('drape detail') || query.includes('tassel')) {
+    toolCalls.push({ name: 'navigate_page', arguments: { route: '/store' } });
+    toolCalls.push({ name: 'set_store_media', arguments: { view: '3d' } });
+    toolCalls.push({ name: 'set_3d_view', arguments: { preset: 'drape_detail' } });
+    return {
+      message: `Tilting the camera toward the hem and hand-knotted tassels of ${activeScarf.name}. Feel free to sweep your cursor across the cloth in 3D to watch the GPU wave ripples.`,
+      toolCalls,
+    };
+  }
+
+  if (query.includes('store') || query.includes('3d') || query.includes('shop') || query.includes('buy')) {
+    toolCalls.push({ name: 'navigate_page', arguments: { route: '/store' } });
+    toolCalls.push({ name: 'set_store_media', arguments: { view: '3d' } });
+    return {
+      message: `Here is our dedicated 3D Atelier Store with ${activeScarf.name} ($${activeScarf.price} USD) loaded on the loom. You can switch between Floravé, Sylvéa, Floriellé, and Naturéa, inspect real model photos, or add to bag anytime.`,
+      toolCalls,
+    };
+  }
+
+  // 7. Reset zoom
+  if (query.includes('reset') || query.includes('zoom out')) {
+    toolCalls.push({ name: 'zoom_ui', arguments: { target: 'reset' } });
+    return {
+      message: 'Restoring the full atelier perspective for you.',
+      toolCalls,
+    };
+  }
+
+  // 8. Craft Lab / Loupe / Mordant / Steaming
+  if (
+    query.includes('craft') ||
+    query.includes('loupe') ||
+    query.includes('steam') ||
+    query.includes('mordant') ||
+    query.includes('alum') ||
+    query.includes('formulation') ||
+    query.includes('macro')
+  ) {
+    toolCalls.push({ name: 'navigate_page', arguments: { route: '/studio', sectionId: 'craft' } });
+    toolCalls.push({
+      name: 'highlight_ui',
+      arguments: {
+        targetId: 'craft',
+        explanation: 'Craft Lab & Natural Formulation — 2.5x Macro Loupe across all 4 designs',
+      },
+    });
     return {
       message:
-        'Our silk habotai is 100% organic mulberry silk woven at 12 momme weight. It creates an ethereal, liquid drape with a natural sheen that catches ambient light like flowing water.',
+        'Bringing you to the Craft Lab & Natural Formulation section. Hover over the 2.5x Macro Loupe to inspect how potassium alum, organic soy milk, fructose-reduced indigo, and aged iron mineral water bond real leaves into every silk fiber.',
       toolCalls,
     };
   }
 
-  if (query.includes('mordant') || query.includes('alum')) {
+  // 9. Editorial Lookbook
+  if (query.includes('lookbook') || query.includes('photo') || query.includes('styled in nature') || query.includes('model')) {
+    toolCalls.push({ name: 'navigate_page', arguments: { route: '/studio', sectionId: 'lookbook' } });
     return {
       message:
-        'A mordant is a natural mineral bridge between botanical dye and the silk protein. We use only food-grade potassium alum, iron mineral water, and organic soy milk to fix colors permanently without chemical binders.',
+        'Scrolling directly to our Editorial Lookbook ("Styled in Nature"), featuring our four Launch Editions worn on location: Floravé, Sylvéa, Floriellé, and Naturéa.',
       toolCalls,
     };
   }
 
-  if (query.includes('tannin') || query.includes('gall')) {
+  // 10. Collection / Catalog Overview
+  if (
+    query.includes('collection') ||
+    query.includes('launch') ||
+    query.includes('4 ') ||
+    query.includes('four') ||
+    query.includes('all scarf') ||
+    query.includes('all scarves') ||
+    query.includes('price') ||
+    query.includes('compare')
+  ) {
+    toolCalls.push({ name: 'navigate_page', arguments: { route: '/studio', sectionId: 'collection' } });
+    const listText = SCARF_LIST.map((s) => `${s.name} ($${s.price})`).join(', ');
+    return {
+      message: `Taking you to the Launch Editions tray in the Studio Lobby. Our four silk editions are ${listText}—each steamed in limited numbered batches with authentic botanical contact prints.`,
+      toolCalls,
+    };
+  }
+
+  // 11. Styling / Draping Modal
+  if (query.includes('tie') || query.includes('wear') || query.includes('style') || query.includes('knot') || query.includes('drape')) {
+    toolCalls.push({ name: 'open_styling_guide', arguments: {} });
     return {
       message:
-        'Oak galls are rich in gallotannic acid. When reacted with trace iron water, they transform soft green into indelible charcoal and smoky mineral violet tones.',
+        'Silk habotai responds beautifully to sculptural folding. I have opened our Draping Guide featuring three signature methods: The Parisian Bias Knot, The Draped Shoulder Shawl, and The Botanical Crown Wrap.',
       toolCalls,
     };
   }
 
-  if (query.includes('steam') || query.includes('cedar')) {
+  // 12. Voice Lobby or Landing page navigation
+  if (query.includes('lobby') || query.includes('voice greeting')) {
+    toolCalls.push({ name: 'navigate_page', arguments: { route: '/lobby' } });
     return {
-      message:
-        'Each leaf-wrapped silk roll rests in our aromatic cedar vats, steamed at 98°C for exactly 180 minutes. The cedar vapor carries heat evenly, locking the leaf silhouettes forever into the weave.',
+      message: 'Taking you into the Twilight Orchid Voice Lobby where visitors first hear my spoken atelier welcome.',
       toolCalls,
     };
   }
 
-  if (query.includes('eco-print') || query.includes('imprint') || query.includes('alchemy')) {
+  if (query.includes('landing') || query.includes('home page') || query.includes('welcome page')) {
+    toolCalls.push({ name: 'navigate_page', arguments: { route: '/' } });
     return {
-      message:
-        'Botanical eco-printing is the art of direct leaf contact. No synthetic dyes or printing screens are used—the leaf itself surrenders its tannins and silhouette directly onto the silk.',
+      message: 'Returning to the Orchiné Studio landing screen for you.',
       toolCalls,
     };
   }
 
-  // Undecided / Proactive default recommendations
-  toolCalls.push({ name: 'suggest_journey', arguments: { theme: 'warmth' } });
+  // 13. Zoom into active silk / loupe
+  if (query.includes('zoom') || query.includes('closer') || query.includes('magnify')) {
+    toolCalls.push({ name: 'navigate_page', arguments: { route: '/store' } });
+    toolCalls.push({ name: 'set_3d_view', arguments: { preset: 'drape_detail' } });
+    return {
+      message: `Zooming closer to ${activeScarf.name} in the 3D Store so you can admire its woven habotai grain and botanical edges.`,
+      toolCalls,
+    };
+  }
+
+  // Default proactive curated orientation using live catalog
+  if (currentRoute !== '/studio' && currentRoute !== '/store') {
+    toolCalls.push({ name: 'navigate_page', arguments: { route: '/studio', sectionId: 'collection' } });
+  } else {
+    toolCalls.push({ name: 'select_scarf', arguments: { scarfId: 'florave' } });
+  }
   return {
     message:
-      'Welcome back, dear friend. If you are wondering where to cast your gaze, I recommend watching the light shimmer across Solstice in 3D, or following me down into the Craft Lab to see our cedar vats.',
+      'I am ready to guide your visit across Orchiné Studio. Ask me about Floravé ($285), Sylvéa ($295), Floriellé ($320), or Naturéa ($310), ask about our Cohort 11.2 creators, or say "Give me a full walkthrough" for an automatic hands-free tour across every page.',
     toolCalls,
   };
 }
 
 export async function POST(req: NextRequest) {
+  let activeScarfId = 'florave';
   try {
     const body = await req.json();
-    const messages = body.messages || [];
+    const messages = Array.isArray(body.messages) ? body.messages : [];
+    const currentRoute = typeof body.currentRoute === 'string' ? body.currentRoute : '/studio';
+    activeScarfId =
+      typeof body.activeScarfId === 'string' && SCARVES[body.activeScarfId]
+        ? body.activeScarfId
+        : 'florave';
     const latestUserMessage = messages[messages.length - 1]?.content || '';
 
     const apiKey = process.env.OPENAI_API_KEY;
 
-    // Graceful fallback if no API key is provided
+    // Graceful fallback if no API key is configured
     if (!apiKey || apiKey.trim() === '' || apiKey.includes('your_openai_api_key_here')) {
-      const fallback = generateCuratedFallback(latestUserMessage);
+      const fallback = generateCuratedFallback(latestUserMessage, currentRoute, activeScarfId);
       return NextResponse.json({
         message: fallback.message,
         toolCalls: fallback.toolCalls,
@@ -344,17 +634,16 @@ export async function POST(req: NextRequest) {
 
     const openai = new OpenAI({ apiKey });
 
-    // Call OpenAI gpt-4o-mini with tool calling
     const response = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [
-        { role: 'system', content: ORCHELLIA_SYSTEM_PROMPT },
+        { role: 'system', content: buildStudioSystemPrompt(currentRoute, activeScarfId) },
         ...messages,
       ],
       tools: ORCHELLIA_TOOLS,
       tool_choice: 'auto',
-      temperature: 0.65,
-      max_tokens: 350,
+      temperature: 0.55,
+      max_tokens: 380,
     });
 
     const choice = response.choices[0];
@@ -381,17 +670,16 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({
-      message: assistantMessage || 'I am here with you in the atelier. What shall we explore together?',
+      message: assistantMessage || 'I am here with you in the atelier. Would you like a full walkthrough or to inspect one of our four silk editions?',
       toolCalls,
       isAtelierFallback: false,
     });
   } catch (error) {
     console.error('Orchellia Chat API error:', error);
-    // Provide serene graceful fallback rather than failing with a raw error
+    const s = SCARVES[activeScarfId] || SCARVES.florave;
     return NextResponse.json({
-      message:
-        'The atelier breeze is quiet right now. Let me guide your gaze to our Solstice scarf while our connection settles.',
-      toolCalls: [{ name: 'select_scarf', arguments: { scarfId: 'solstice' } }],
+      message: `The atelier breeze is quiet for a moment. Meanwhile, ${s.name} ($${s.price} USD) awaits in our 3D Store—or ask me for a full walkthrough.`,
+      toolCalls: [{ name: 'select_scarf', arguments: { scarfId: s.id } }],
       isAtelierFallback: true,
     });
   }

@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+import { NextRequest } from 'next/server';
+import { POST } from './route';
+
+function makeChatRequest(messages: Array<{ role: string; content: string }>, extra?: Record<string, unknown>) {
+  return new NextRequest('http://localhost/api/orchellia/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      messages,
+      currentRoute: '/studio',
+      activeScarfId: 'florave',
+      ...extra,
+    }),
+  });
+}
+
+describe('/api/orchellia/chat grounded data & autonomous navigation', () => {
+  it('never leaks obsolete prototype scarf names across common prompts', async () => {
+    const prompts = [
+      'Compare all 4 launch scarves and their prices',
+      'Tell me about Florave',
+      'Tell me about Sylvea',
+      'Tell me about Florielle',
+      'Tell me about Naturea',
+      'Who created Orchine Studio?',
+      'Give me a full walkthrough of the website',
+    ];
+
+    for (const content of prompts) {
+      const res = await POST(makeChatRequest([{ role: 'user', content }]));
+      const data = await res.json();
+      expect(res.status).toBe(200);
+      expect(data.message).not.toMatch(/Solstice|Fern Whisper|Indigo Flora|Iron Oak/i);
+    }
+  });
+
+  it('triggers start_walkthrough tool when user asks for a full tour', async () => {
+    const res = await POST(
+      makeChatRequest([{ role: 'user', content: 'Please give me a full walkthrough of the website' }])
+    );
+    const data = await res.json();
+    expect(data.toolCalls).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'start_walkthrough', arguments: { scope: 'full' } }),
+      ])
+    );
+  });
+
+  it('returns accurate botanical ingredients for Florave, Sylvea, Florielle, and Naturea', async () => {
+    const checks: Array<{ prompt: string; expected: string[] }> = [
+      {
+        prompt: 'Tell me about Florave botanical components',
+        expected: ['Floravé', 'Bunga Telang', 'Daun Pepaya', 'Bunga Asoka'],
+      },
+      {
+        prompt: 'Tell me about Sylvea botanical components',
+        expected: ['Sylvéa', 'Daun Pepaya', 'Daun Mangga', 'Daun Kembang Sepatu'],
+      },
+      {
+        prompt: 'Show me Floriellé in 3D',
+        expected: ['Floriellé', '$320', 'Bunga Tapak Dara', 'Bunga Telang'],
+      },
+      {
+        prompt: 'Tell me about Naturea botanical components',
+        expected: ['Naturéa', 'Daun Mania', 'Bunga Asoka', 'Daun Jati'],
+      },
+    ];
+
+    for (const c of checks) {
+      const res = await POST(makeChatRequest([{ role: 'user', content: c.prompt }]));
+      const data = await res.json();
+      expect(res.status).toBe(200);
+      for (const token of c.expected) {
+        expect(data.message).toContain(token);
+      }
+    }
+  });
+
+  it('navigates to /about and cites authentic Cohort 11.2 team members', async () => {
+    const res = await POST(
+      makeChatRequest([{ role: 'user', content: 'Who are the creators in About Us?' }])
+    );
+    const data = await res.json();
+    expect(data.message).toContain('11.2');
+    expect(data.message).toContain('Alvaro Febryan Angkawijaya');
+    expect(data.message).toContain('Marvell Leonard Rudyanto');
+    expect(data.message).toContain('Cecilia Leticya');
+    expect(data.message).toContain('Naomi Felicya Ariyandy');
+    expect(data.toolCalls).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'navigate_page', arguments: { route: '/about' } }),
+      ])
+    );
+  });
+});

@@ -258,83 +258,78 @@ async function buildSylvea() {
   console.log('Built sylvea.webp');
 }
 
-async function buildFlorielle(baseBuffer) {
-  // Pure clean eco-print regions from florielle-1/2/3 (zero wearer skin/hair/pavers)
-  const patches = [
-    // Coral, periwinkle-violet & sage leaves (florielle-1 bottom-right cloth sweep)
-    { file: 'public/scarves/florielle-1.jpeg', rect: { left: 1950, top: 2450, width: 920, height: 920 }, w: 390, h: 390, x: 540, y: 120, rot: -10, flop: false },
-    // Pink/coral flowers + light green leaf (florielle-1 lower-right)
-    { file: 'public/scarves/florielle-1.jpeg', rect: { left: 2150, top: 1900, width: 780, height: 780 }, w: 330, h: 330, x: 100, y: 210, rot: 16, flop: true },
-    // Sage leaves & coral/lilac buds (florielle-2 lower-center shoulder wrap)
-    { file: 'public/scarves/florielle-2.jpeg', rect: { left: 1580, top: 1580, width: 700, height: 700 }, w: 330, h: 330, x: 340, y: 470, rot: -14, flop: false },
-    // Bright sage-green palmate leaves (florielle-2 right edge)
-    { file: 'public/scarves/florielle-2.jpeg', rect: { left: 2180, top: 1080, width: 640, height: 700 }, w: 300, h: 320, x: 660, y: 540, rot: 12, flop: false },
-    // Delicate green fern frond & peach flowers (florielle-3 bottom cloth sweep)
-    { file: 'public/scarves/florielle-3.jpeg', rect: { left: 1280, top: 2100, width: 650, height: 680 }, w: 320, h: 330, x: 70, y: 690, rot: -8, flop: false },
-    // Coral + purple small flowers & green leaf (florielle-3 right side)
-    { file: 'public/scarves/florielle-3.jpeg', rect: { left: 2150, top: 1850, width: 680, height: 680 }, w: 320, h: 320, x: 430, y: 830, rot: 15, flop: true },
-    // Pastel coral + butter-yellow buds (florielle-2 left back)
-    { file: 'public/scarves/florielle-2.jpeg', rect: { left: 680, top: 1920, width: 650, height: 680 }, w: 300, h: 310, x: 110, y: 1040, rot: 8, flop: false },
-    // Golden-tan & light sage leaf (florielle-1 center)
-    { file: 'public/scarves/florielle-1.jpeg', rect: { left: 880, top: 1380, width: 620, height: 520 }, w: 280, h: 240, x: 640, y: 1060, rot: -20, flop: false },
-    // Top-left gentle floral buds (florielle-3 middle cloth)
-    { file: 'public/scarves/florielle-3.jpeg', rect: { left: 1620, top: 1280, width: 520, height: 520 }, w: 250, h: 250, x: 130, y: 40, rot: -15, flop: false },
+async function buildFlorielle() {
+  const flatSource = 'public/scarves/florielle-flat.jpg';
+  if (!fs.existsSync(flatSource)) {
+    console.log('Skipping florielle.webp rebuild (convert reference/Florielle4.HEIC to public/scarves/florielle-flat.jpg first)');
+    return;
+  }
+
+  // 1. Base continuous real woven cloth from Florielle4.HEIC -> public/scarves/florielle-flat.jpg
+  // Starts at top: 780 to avoid upper corner ink lines and ends above floor grout
+  const cloth = await sharp(flatSource)
+    .extract({ left: 260, top: 780, width: 2540, height: 2660 })
+    .resize(WIDTH, FRINGE_START_Y, { fit: 'cover', position: 'centre' })
+    .modulate({ brightness: 1.05, saturation: 1.09 })
+    .toBuffer();
+
+  // 2. Lift clean floral/fern dye stamps from the lower real scarf region of florielle-flat.jpg
+  // onto the sparser top ivory region via chromatic multiply so the upper drape stays balanced
+  const upperMotifs = [
+    { rect: { left: 1050, top: 2050, width: 780, height: 700 }, w: 360, h: 320, x: 80, y: 40, rot: -12, flop: true },
+    { rect: { left: 660, top: 2150, width: 640, height: 640 }, w: 320, h: 320, x: 610, y: 50, rot: 14, flop: false },
+    { rect: { left: 1420, top: 2550, width: 680, height: 680 }, w: 320, h: 320, x: 350, y: 20, rot: 16, flop: false },
+    { rect: { left: 2150, top: 2220, width: 660, height: 620 }, w: 300, h: 280, x: 240, y: 270, rot: 6, flop: true },
   ];
 
   const composites = [];
-  for (const p of patches) {
-    const buf = await prepareMotifPatch(p.file, p.rect, p.w, p.h, p.rot, p.flop);
-    composites.push({ input: buf, left: p.x, top: p.y, blend: 'multiply' });
+  for (const m of upperMotifs) {
+    const patch = await prepareMotifPatch('public/scarves/florielle-flat.jpg', m.rect, m.w, m.h, m.rot, m.flop);
+    composites.push({ input: patch, left: m.x, top: m.y, blend: 'multiply' });
   }
 
-  const combined = await sharp(baseBuffer).composite(composites).toBuffer();
-  const finalBuf = await addYarnBottom(combined);
-  await sharp(finalBuf).toFile(path.join(OUT_DIR, 'florielle.webp'));
+  const enrichedCloth = await sharp(cloth).composite(composites).toBuffer();
+
+  await sharp({
+    create: { width: WIDTH, height: HEIGHT, channels: 3, background: { r: 235, g: 231, b: 221 } },
+  })
+    .composite([{ input: enrichedCloth, left: 0, top: 0 }])
+    .webp({ quality: 88 })
+    .toFile(path.join(OUT_DIR, 'florielle.webp'));
   console.log('Built florielle.webp');
 }
 
-async function buildNaturea(baseBuffer) {
-  // Pure clean plum, burgundy, rosewood & ochre leaf regions from naturea-1/2/3 (zero hair/background)
-  const patches = [
-    // Deep plum/burgundy leaves (naturea-3 top-left cloth)
-    { file: 'public/scarves/naturea-3.jpeg', rect: { left: 80, top: 480, width: 720, height: 520 }, w: 360, h: 270, x: 60, y: 70, rot: 8, flop: false },
-    // Olive-ochre & burgundy print (naturea-3 lower-left cloth)
-    { file: 'public/scarves/naturea-3.jpeg', rect: { left: 0, top: 1450, width: 500, height: 760 }, w: 260, h: 360, x: 660, y: 120, rot: -14, flop: true },
-    // Rosewood & plum scattered leaves (naturea-2 mid-lower cloth below neck/hair)
-    { file: 'public/scarves/naturea-2.jpeg', rect: { left: 720, top: 1700, width: 960, height: 900 }, w: 390, h: 360, x: 310, y: 310, rot: 6, flop: false },
-    // Terracotta & ochre leaves (naturea-1 lower cloth sweep)
-    { file: 'public/scarves/naturea-1.jpeg', rect: { left: 1380, top: 2750, width: 920, height: 920 }, w: 380, h: 380, x: 560, y: 630, rot: -12, flop: false },
-    // Mauve & burgundy petals (naturea-1 left sleeve cloth)
-    { file: 'public/scarves/naturea-1.jpeg', rect: { left: 450, top: 1580, width: 650, height: 700 }, w: 310, h: 330, x: 70, y: 540, rot: 16, flop: false },
-    // Dark plum leaves (naturea-3 center-right cloth)
-    { file: 'public/scarves/naturea-3.jpeg', rect: { left: 2100, top: 1750, width: 740, height: 860 }, w: 310, h: 350, x: 300, y: 780, rot: -8, flop: true },
-    // Burgundy & mauve lower cloth (naturea-2 bottom wrap)
-    { file: 'public/scarves/naturea-2.jpeg', rect: { left: 680, top: 2450, width: 880, height: 880 }, w: 360, h: 360, x: 80, y: 1010, rot: 12, flop: false },
-    // Warm earth ochre & burgundy upper-right (naturea-3)
-    { file: 'public/scarves/naturea-3.jpeg', rect: { left: 2150, top: 680, width: 640, height: 720 }, w: 280, h: 310, x: 640, y: 1030, rot: 20, flop: false },
-  ];
-
-  const composites = [];
-  for (const p of patches) {
-    const buf = await prepareMotifPatch(p.file, p.rect, p.w, p.h, p.rot, p.flop);
-    composites.push({ input: buf, left: p.x, top: p.y, blend: 'multiply' });
+async function buildNaturea() {
+  const flatSource = 'public/scarves/naturea-flat.jpg';
+  if (!fs.existsSync(flatSource)) {
+    console.log('Skipping naturea.webp rebuild (convert reference/Naturea4.HEIC to public/scarves/naturea-flat.jpg first)');
+    return;
   }
 
-  const combined = await sharp(baseBuffer).composite(composites).toBuffer();
-  const finalBuf = await addYarnBottom(combined);
-  await sharp(finalBuf).toFile(path.join(OUT_DIR, 'naturea.webp'));
+  // Pure full-cloth photo from Naturea4.HEIC -> public/scarves/naturea-flat.jpg (clear of right wall & bottom fringe tiles)
+  const cloth = await sharp(flatSource)
+    .extract({ left: 60, top: 80, width: 2620, height: 3440 })
+    .resize(WIDTH, FRINGE_START_Y, { fit: 'cover' })
+    .modulate({ brightness: 1.05, saturation: 1.07 })
+    .toBuffer();
+
+  await sharp({
+    create: { width: WIDTH, height: HEIGHT, channels: 3, background: { r: 235, g: 231, b: 221 } },
+  })
+    .composite([{ input: cloth, left: 0, top: 0 }])
+    .webp({ quality: 88 })
+    .toFile(path.join(OUT_DIR, 'naturea.webp'));
   console.log('Built naturea.webp');
 }
 
 async function main() {
   await buildWeaveNormalMap();
   await buildAlphaMap();
-  const baseBuffer = await createUniformWovenBaseBuffer();
   await Promise.all([
     buildFlorave(),
     buildSylvea(),
-    buildFlorielle(baseBuffer),
-    buildNaturea(baseBuffer),
+    buildFlorielle(),
+    buildNaturea(),
   ]);
   console.log('All scarf textures regenerated cleanly!');
 }

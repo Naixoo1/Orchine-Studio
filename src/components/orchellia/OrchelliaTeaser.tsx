@@ -14,9 +14,9 @@ export function OrchelliaTeaser() {
 
   const suggestionChips = [
     {
-      label: 'Show Solstice in 3D',
+      label: 'Show Floravé in 3D',
       action: () => {
-        selectScarf('solstice');
+        selectScarf('florave');
         setHeroMode('canvas');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       },
@@ -30,9 +30,9 @@ export function OrchelliaTeaser() {
       },
     },
     {
-      label: 'Add Fern Whisper to Bag',
+      label: 'Add Sylvéa to Bag',
       action: () => {
-        addToBag('fern-whisper', 1);
+        addToBag('sylvea', 1);
       },
     },
     {

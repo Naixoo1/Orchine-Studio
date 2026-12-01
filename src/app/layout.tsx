@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { SmoothScrollProvider } from '@/components/providers/SmoothScrollProvider';
 import { EcoPassportModal } from '@/components/passport/EcoPassportModal';
+import { OrchelliaPet } from '@/components/orchellia/OrchelliaPet';
 
 export const metadata: Metadata = {
   title: 'Orchiné Studio — Imprinted by Nature',
@@ -26,6 +27,7 @@ export default function RootLayout({
         <SmoothScrollProvider>
           {children}
           <EcoPassportModal />
+          <OrchelliaPet />
         </SmoothScrollProvider>
       </body>
     </html>

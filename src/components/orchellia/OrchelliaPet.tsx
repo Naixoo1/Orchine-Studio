@@ -1,8 +1,16 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useStudioStore } from '@/store/useStudioStore';
+import { usePathname, useRouter } from 'next/navigation';
+import { motion } from 'framer-motion';
+import {
+  useStudioStore,
+  View3DPreset,
+  StoreMediaView,
+  SectionId,
+} from '@/store/useStudioStore';
+import { SCARVES, ScarfId } from '@/data/scarves';
+import { CLASS_INFO } from '@/data/team';
 import {
   X,
   Volume2,
@@ -12,12 +20,16 @@ import {
   Mic,
   MicOff,
   Leaf,
-  MessageSquare,
   SquarePen,
   ZoomIn,
   ZoomOut,
   Compass,
   Navigation,
+  Play,
+  Pause,
+  SkipForward,
+  SkipBack,
+  Square,
 } from 'lucide-react';
 import { StylingGuideModal } from '@/components/styling/StylingGuideModal';
 import { TransparentOrchelliaVideo } from './TransparentOrchelliaVideo';
@@ -38,7 +50,14 @@ interface SelectionPillState {
   y: number;
 }
 
-type PetActionState = 'idle' | 'listening' | 'thinking' | 'flying' | 'inspecting' | 'speaking' | 'delighted';
+type PetActionState =
+  | 'idle'
+  | 'listening'
+  | 'thinking'
+  | 'flying'
+  | 'inspecting'
+  | 'speaking'
+  | 'delighted';
 
 interface FlightWaypoint {
   x: number;
@@ -47,16 +66,199 @@ interface FlightWaypoint {
   targetId: string;
 }
 
+interface PendingScrollAction {
+  targetRoute: string;
+  sectionId?: string;
+  highlightId?: string;
+  highlightText?: string;
+  zoomTarget?: string;
+  zoomLevel?: number;
+}
+
+interface WalkthroughStep {
+  id: string;
+  title: string;
+  route: '/' | '/lobby' | '/studio' | '/store' | '/about' | '/passport';
+  sectionId?: SectionId;
+  scarfId?: ScarfId;
+  viewPreset?: View3DPreset;
+  storeMedia?: StoreMediaView;
+  highlightId?: string;
+  highlightText?: string;
+  narration: string;
+  durationMs: number;
+}
+
 interface IWindow extends Window {
-  SpeechRecognition?: any;
-  webkitSpeechRecognition?: any;
+  SpeechRecognition?: new () => ISpeechRecognition;
+  webkitSpeechRecognition?: new () => ISpeechRecognition;
+}
+
+interface ISpeechRecognition {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onstart: (() => void) | null;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript?: string }>> }) => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  abort: () => void;
+}
+
+const VALID_SCARF_IDS = new Set<ScarfId>(['florave', 'sylvea', 'florielle', 'naturea']);
+const VALID_ROUTES = new Set<string>(['/', '/lobby', '/studio', '/store', '/about', '/passport']);
+const VALID_PRESETS = new Set<View3DPreset>(['front', 'drape_detail', 'full_spin', 'top_down']);
+
+function buildWalkthroughSteps(scope: 'full' | 'collection' | 'craft'): WalkthroughStep[] {
+  const collectionStep: WalkthroughStep = {
+    id: 'studio-collection',
+    title: 'Launch Editions Shelf',
+    route: '/studio',
+    sectionId: 'collection',
+    scarfId: 'florave',
+    highlightId: 'collection',
+    highlightText: '4 numbered eco-print launch scarves: Floravé, Sylvéa, Floriellé, Naturéa',
+    narration:
+      'First inside Launch Editions: our four silk releases — Floravé ($285), Sylvéa ($295), Floriellé ($320), and Naturéa ($310). Every piece is pressed with real botanicals in small seasonal batches.',
+    durationMs: 6500,
+  };
+
+  const craftStep: WalkthroughStep = {
+    id: 'studio-craft',
+    title: 'Craft Lab & 2.5× Macro Loupe',
+    route: '/studio',
+    sectionId: 'craft',
+    highlightId: 'craft',
+    highlightText: '2.5x Macro Loupe & Botanical Formulation across all 4 designs',
+    narration:
+      'Moving down to Craft Lab & Natural Formulation. Here the 2.5x Macro Loupe reveals how Bunga Telang, Bunga Kertas, Daun Pepaya, Daun Jati, and Daun Mania bond cleanly into silk fibers.',
+    durationMs: 6500,
+  };
+
+  if (scope === 'craft') {
+    return [
+      craftStep,
+      {
+        id: 'store-detail',
+        title: '3D Botanical Silk Inspection',
+        route: '/store',
+        scarfId: 'naturea',
+        storeMedia: '3d',
+        viewPreset: 'drape_detail',
+        narration:
+          'Now inside the 3D Atelier Store looking closely at Naturéa ($310), crafted from Daun Mania, Bunga Asoka, and Daun Jati along the woven tassels.',
+        durationMs: 6500,
+      },
+    ];
+  }
+
+  if (scope === 'collection') {
+    return [
+      collectionStep,
+      {
+        id: 'store-florave',
+        title: '3D Store — Floravé ($285)',
+        route: '/store',
+        scarfId: 'florave',
+        storeMedia: '3d',
+        viewPreset: 'full_spin',
+        narration:
+          'Opening the 3D Store with Floravé rotating live. Hover your cursor over the 3D silk cloth to watch realistic GPU wave ripples along its hand-knotted fringes.',
+        durationMs: 6500,
+      },
+      {
+        id: 'store-florielle',
+        title: '3D Store — Floriellé ($320)',
+        route: '/store',
+        scarfId: 'florielle',
+        storeMedia: 0,
+        narration:
+          'Switching to Floriellé (14-momme silk with Tapak Dara, Tecomania, Kamboja, Asoka, Kertas & Bunga Telang), shown alongside the interactive 3D stage.',
+        durationMs: 6500,
+      },
+    ];
+  }
+
+  return [
+    {
+      id: 'studio-hero',
+      title: 'Atelier Hero Stage',
+      route: '/studio',
+      sectionId: 'hero',
+      scarfId: 'florave',
+      narration:
+        'Welcome aboard our guided walkthrough of Orchiné Studio. Starting inside the Atelier Lobby with our ambient botanical campaign film before we explore every collection and room.',
+      durationMs: 5500,
+    },
+    collectionStep,
+    craftStep,
+    {
+      id: 'studio-lookbook',
+      title: 'Styled in Nature Lookbook',
+      route: '/studio',
+      sectionId: 'lookbook',
+      highlightId: 'lookbook',
+      highlightText: 'Editorial portraits across all 4 Launch Editions',
+      narration:
+        'Next is the Editorial Lookbook ("Styled in Nature"), presenting outdoor lookbook portraits of Floravé, Sylvéa, Floriellé, and Naturéa styled in movement.',
+      durationMs: 6000,
+    },
+    {
+      id: 'store-3d',
+      title: '3D Store — Interactive Silk Loom',
+      route: '/store',
+      scarfId: 'florave',
+      storeMedia: '3d',
+      viewPreset: 'full_spin',
+      narration:
+        'Now arriving inside the dedicated 3D Interactive Store. Watch Floravé spin gently in real time with woven habotai luster, knotted tassels, and responsive cursor physics.',
+      durationMs: 6500,
+    },
+    {
+      id: 'store-variant',
+      title: 'Floriellé 3D & Real Lookbook View',
+      route: '/store',
+      scarfId: 'florielle',
+      storeMedia: 0,
+      viewPreset: 'drape_detail',
+      narration:
+        'Switching to Floriellé ($320, Edition III) and displaying lookbook view 01—patrons can toggle freely between interactive 3D draping, model shots, and bag checkout.',
+      durationMs: 6000,
+    },
+    {
+      id: 'about-creators',
+      title: 'About Us — Cohort 11.2 Creators',
+      route: '/about',
+      narration: `Stepping into About Us to honor Cohort ${CLASS_INFO.className} (${CLASS_INFO.school}): Alvaro (Lead Developer), Marvell (Web Designer), Cecilia (Ecoprint Maker), and Naomi (Ecoprint Maker).`,
+      durationMs: 6500,
+    },
+    {
+      id: 'passport-studio',
+      title: '3D Digital Eco-Passport',
+      route: '/passport',
+      narration:
+        'Our final stop is the 3D Eco-Passport Studio, where every simulated acquisition mints a custom digital Certificate of Authenticity card. Feel free to ask me any question from here!',
+      durationMs: 6500,
+    },
+  ];
 }
 
 export function OrchelliaPet() {
+  const router = useRouter();
+  const pathname = usePathname() || '/studio';
+
   // Companion Pet States
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [showStylingModal, setShowStylingModal] = useState(false);
   const [petActionState, setPetActionState] = useState<PetActionState>('idle');
+
+  // Autonomous AI Tour State
+  const [tourSteps, setTourSteps] = useState<WalkthroughStep[]>([]);
+  const [tourStepIndex, setTourStepIndex] = useState<number>(0);
+  const [isTourActive, setIsTourActive] = useState(false);
+  const [isTourPaused, setIsTourPaused] = useState(false);
+  const [tourAnnouncement, setTourAnnouncement] = useState<string>('');
 
   // Waypoint Flight State
   const [flightTarget, setFlightTarget] = useState<FlightWaypoint | null>(null);
@@ -67,7 +269,7 @@ export function OrchelliaPet() {
     {
       role: 'assistant',
       content:
-        'I am with you in the atelier. Speak with me directly, tap a question, or highlight any text on the page.',
+        'I am Orchéllia, your curator across Orchiné Studio. Ask about Floravé, Sylvéa, Floriellé, Naturéa, Cohort 11.2, or ask for a "full walkthrough" and I will navigate the entire site for you.',
     },
   ]);
   const [isChatLoading, setIsChatLoading] = useState(false);
@@ -77,20 +279,23 @@ export function OrchelliaPet() {
 
   // Push-to-Talk Mic State
   const [isListening, setIsListening] = useState(false);
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<ISpeechRecognition | null>(null);
 
   // Text Selection Blossom Pill State
   const [selectionPill, setSelectionPill] = useState<SelectionPillState | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
-  const streamIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const chatInputRef = useRef<HTMLInputElement | null>(null);
+  const streamIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const pendingScrollRef = useRef<PendingScrollAction | null>(null);
 
   // Zustand Store Selectors & Actions
   const activeScarf = useStudioStore((state) => state.activeScarf);
   const activeScarfId = useStudioStore((state) => state.activeScarfId);
   const selectScarf = useStudioStore((state) => state.selectScarf);
   const set3DView = useStudioStore((state) => state.set3DView);
+  const setStoreMedia = useStudioStore((state) => state.setStoreMedia);
   const setHeroMode = useStudioStore((state) => state.setHeroMode);
   const highlightUI = useStudioStore((state) => state.highlightUI);
   const clearUIHighlight = useStudioStore((state) => state.clearUIHighlight);
@@ -104,6 +309,69 @@ export function OrchelliaPet() {
       chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
     }
   }, [messages, isChatLoading]);
+
+  // Escape key closes chat dialog cleanly (Modern Web Guidance Dialog pattern)
+  useEffect(() => {
+    if (!isChatOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsChatOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isChatOpen]);
+
+  // Execute deferred cross-route scroll/highlight/zoom once destination route finishes mounting
+  useEffect(() => {
+    const pending = pendingScrollRef.current;
+    if (!pending || pending.targetRoute !== pathname) return;
+
+    let attempts = 0;
+    const maxAttempts = 25;
+
+    const timer = setInterval(() => {
+      attempts++;
+      const targetId = pending.sectionId || pending.highlightId;
+
+      if (!targetId) {
+        if (pending.targetRoute === '/studio' || pending.targetRoute === '/store') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        pendingScrollRef.current = null;
+        clearInterval(timer);
+        return;
+      }
+
+      if (targetId === 'hero') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (pending.highlightId) {
+          highlightUI(pending.highlightId, pending.highlightText ?? null);
+        }
+        pendingScrollRef.current = null;
+        clearInterval(timer);
+        return;
+      }
+
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (pending.highlightId) {
+          highlightUI(pending.highlightId, pending.highlightText ?? null);
+        }
+        if (pending.zoomTarget) {
+          setZoom(pending.zoomTarget, pending.zoomLevel ?? 1.8);
+        }
+        pendingScrollRef.current = null;
+        clearInterval(timer);
+      } else if (attempts >= maxAttempts) {
+        pendingScrollRef.current = null;
+        clearInterval(timer);
+      }
+    }, 80);
+
+    return () => clearInterval(timer);
+  }, [pathname, highlightUI, setZoom]);
 
   // Clean up audio and intervals on unmount
   useEffect(() => {
@@ -125,9 +393,7 @@ export function OrchelliaPet() {
   useEffect(() => {
     const handleSelectionChange = () => {
       const selection = window.getSelection();
-      if (!selection || selection.isCollapsed) {
-        return;
-      }
+      if (!selection || selection.isCollapsed) return;
 
       const text = selection.toString().trim();
       if (text.length >= 3 && text.length <= 90) {
@@ -142,7 +408,7 @@ export function OrchelliaPet() {
             });
           }
         } catch {
-          // Fallback
+          // Ignore non-range selections
         }
       }
     };
@@ -164,60 +430,84 @@ export function OrchelliaPet() {
     };
   }, []);
 
-  // Calculate coordinates for Waypoint Flight to UI features
-  const flyToTarget = useCallback((targetId: string, label: string) => {
-    if (typeof window === 'undefined') return;
-
-    setPetActionState('flying');
-
-    if (targetId === 'hero' || targetId === '3d_scarf' || targetId === 'canvas') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      // Hover gracefully to the upper-left of the 3D canvas stage
-      const targetX = -Math.min(window.innerWidth * 0.35, 380);
-      const targetY = -Math.min(window.innerHeight * 0.45, 340);
-      setFlightTarget({ x: targetX, y: targetY, label: '3D Silk Weave', targetId });
-    } else if (targetId === 'collection') {
-      const el = document.getElementById('collection');
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth' });
-        const targetX = -Math.min(window.innerWidth * 0.45, 480);
-        const targetY = -Math.min(window.innerHeight * 0.25, 220);
-        setFlightTarget({ x: targetX, y: targetY, label: 'Collection Swatches', targetId });
-      }
-    } else if (targetId === 'craft' || targetId === 'craft_loupe') {
-      const el = document.getElementById('craft');
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth' });
-        const targetX = -Math.min(window.innerWidth * 0.4, 420);
-        const targetY = -Math.min(window.innerHeight * 0.3, 260);
-        setFlightTarget({ x: targetX, y: targetY, label: 'Craft Lab Loupe', targetId });
-      }
-    } else if (targetId === 'bag' || targetId === 'cart') {
-      const targetX = -40;
-      const targetY = -Math.min(window.innerHeight * 0.7, 500);
-      setFlightTarget({ x: targetX, y: targetY, label: 'Atelier Bag', targetId });
-    } else {
-      // Default flight position
-      setFlightTarget({ x: -120, y: -180, label, targetId });
-    }
-
-    // Switch from flying to inspecting after glide transition completes
-    setTimeout(() => {
-      setPetActionState('inspecting');
-    }, 600);
-  }, []);
-
   // Return Orchéllia gracefully to her home dock
   const returnToDock = useCallback(() => {
-    setPetActionState('flying');
     setFlightTarget(null);
     clearUIHighlight();
-    setTimeout(() => {
-      setPetActionState('idle');
-    }, 600);
+    setPetActionState('idle');
   }, [clearUIHighlight]);
 
-  // Audio-Paced Word Streaming Engine: Reveals words in perfect lockstep with Sol Voice playback
+  // Gentle waypoint beacon indicator (never displaces an open chat dialog off-screen or over controls)
+  const flyToTarget = useCallback(
+    (targetId: string, label: string) => {
+      if (typeof window === 'undefined') return;
+
+      setPetActionState('inspecting');
+      if (targetId === 'hero' || targetId === '3d_scarf' || targetId === 'canvas') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (targetId === 'collection' || targetId === 'craft' || targetId === 'lookbook') {
+        const el = document.getElementById(targetId === 'craft' ? 'craft' : targetId);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      // Only glide the mascot subtly when dialog/tour isn't expanded so UI controls stay unobstructed
+      const offsetX = isChatOpen || isTourActive ? 0 : -28;
+      const offsetY = isChatOpen || isTourActive ? 0 : -18;
+      setFlightTarget({ x: offsetX, y: offsetY, label, targetId });
+    },
+    [isChatOpen, isTourActive]
+  );
+
+  // Helper to navigate smoothly across Next.js routes and trigger post-navigation scroll/spotlight
+  const navigateAndFocus = useCallback(
+    (
+      targetRoute: string,
+      opts?: {
+        scarfId?: ScarfId;
+        sectionId?: string;
+        highlightId?: string;
+        highlightText?: string;
+        zoomTarget?: string;
+        zoomLevel?: number;
+      }
+    ) => {
+      if (opts?.scarfId && VALID_SCARF_IDS.has(opts.scarfId)) {
+        selectScarf(opts.scarfId);
+      }
+
+      if (targetRoute !== pathname) {
+        pendingScrollRef.current = {
+          targetRoute,
+          sectionId: opts?.sectionId,
+          highlightId: opts?.highlightId,
+          highlightText: opts?.highlightText,
+          zoomTarget: opts?.zoomTarget,
+          zoomLevel: opts?.zoomLevel,
+        };
+        const url =
+          targetRoute === '/store' && opts?.scarfId
+            ? `/store?scarf=${opts.scarfId}`
+            : targetRoute;
+        router.push(url);
+      } else {
+        if (opts?.sectionId === 'hero') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (opts?.sectionId) {
+          const el = document.getElementById(opts.sectionId);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        if (opts?.highlightId) {
+          highlightUI(opts.highlightId, opts.highlightText ?? null);
+        }
+        if (opts?.zoomTarget) {
+          setZoom(opts.zoomTarget, opts.zoomLevel ?? 1.8);
+        }
+      }
+    },
+    [pathname, router, selectScarf, highlightUI, setZoom]
+  );
+
+  // Audio-Paced Word Streaming Engine
   const streamWordsSynchronizedWithVoice = useCallback(
     async (fullText: string, audioBlobUrl: string | null) => {
       const words = fullText.split(' ');
@@ -227,7 +517,6 @@ export function OrchelliaPet() {
         clearInterval(streamIntervalRef.current);
       }
 
-      // Add a fresh empty assistant message to stream words into
       setMessages((prev) => [...prev, { role: 'assistant', content: '' }]);
 
       if (audioBlobUrl) {
@@ -238,7 +527,6 @@ export function OrchelliaPet() {
         const audio = new Audio(audioBlobUrl);
         audioRef.current = audio;
 
-        // Obtain duration for timing calibration
         let audioDuration = 0;
         await new Promise<void>((resolve) => {
           audio.onloadedmetadata = () => {
@@ -249,7 +537,6 @@ export function OrchelliaPet() {
           setTimeout(resolve, 350);
         });
 
-        // Compute word interval (ms per word) calibrated to audio duration
         const totalDurationSec = audioDuration > 0 ? audioDuration : words.length * 0.35;
         const intervalMs = Math.max(35, (totalDurationSec * 1000) / words.length);
 
@@ -259,18 +546,15 @@ export function OrchelliaPet() {
 
         audio.onended = () => {
           setIsVoicePlaying(false);
-          // Return to idle after speech completes
           setTimeout(() => {
             setPetActionState('idle');
-            // If at a flight waypoint, glide back home after user has absorbed the note
             if (flightTarget) {
-              setTimeout(returnToDock, 2200);
+              setTimeout(returnToDock, 2000);
             }
-          }, 400);
+          }, 350);
           URL.revokeObjectURL(audioBlobUrl);
         };
 
-        // Stream words one-by-one synchronized to audio
         let currentWordIndex = 0;
         streamIntervalRef.current = setInterval(() => {
           currentWordIndex++;
@@ -284,20 +568,17 @@ export function OrchelliaPet() {
             return next;
           });
 
-          if (currentWordIndex >= words.length) {
-            if (streamIntervalRef.current) {
-              clearInterval(streamIntervalRef.current);
-            }
+          if (currentWordIndex >= words.length && streamIntervalRef.current) {
+            clearInterval(streamIntervalRef.current);
           }
         }, intervalMs);
       } else {
-        // Fallback: Natural conversational typewriter streaming
         setPetActionState('speaking');
         let currentWordIndex = 0;
-        const intervalMs = 60;
+        const intervalMs = 35;
 
         streamIntervalRef.current = setInterval(() => {
-          currentWordIndex++;
+          currentWordIndex += 2;
           const currentContent = words.slice(0, currentWordIndex).join(' ');
 
           setMessages((prev) => {
@@ -314,7 +595,7 @@ export function OrchelliaPet() {
             }
             setPetActionState('idle');
             if (flightTarget) {
-              setTimeout(returnToDock, 2500);
+              setTimeout(returnToDock, 2200);
             }
           }
         }, intervalMs);
@@ -323,74 +604,228 @@ export function OrchelliaPet() {
     [flightTarget, returnToDock]
   );
 
+  // Execute a specific walkthrough step synchronously (navigating + syncing 3D/store + announcing)
+  const applyWalkthroughStep = useCallback(
+    (step: WalkthroughStep, stepIndex: number, total: number) => {
+      if (step.scarfId) selectScarf(step.scarfId);
+      if (step.storeMedia !== undefined) setStoreMedia(step.storeMedia);
+      if (step.viewPreset) set3DView(step.viewPreset);
+      if (!step.highlightId) clearUIHighlight();
+
+      navigateAndFocus(step.route, {
+        scarfId: step.scarfId,
+        sectionId: step.sectionId,
+        highlightId: step.highlightId,
+        highlightText: step.highlightText,
+      });
+
+      const announcement = `Tour Step ${stepIndex + 1} of ${total}: ${step.title}. ${step.narration}`;
+      setTourAnnouncement(announcement);
+      setFlightTarget({ x: 0, y: 0, label: step.title, targetId: step.id });
+      setPetActionState('inspecting');
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'assistant',
+          content: `[${stepIndex + 1}/${total} · ${step.title}] ${step.narration}`,
+        },
+      ]);
+    },
+    [selectScarf, setStoreMedia, set3DView, clearUIHighlight, navigateAndFocus]
+  );
+
+  const startWalkthrough = useCallback(
+    (scope: 'full' | 'collection' | 'craft' = 'full') => {
+      const steps = buildWalkthroughSteps(scope);
+      setTourSteps(steps);
+      setTourStepIndex(0);
+      setIsTourActive(true);
+      setIsTourPaused(false);
+      setIsChatOpen(true);
+      applyWalkthroughStep(steps[0], 0, steps.length);
+    },
+    [applyWalkthroughStep]
+  );
+
+  const stopWalkthrough = useCallback(() => {
+    setIsTourActive(false);
+    setIsTourPaused(false);
+    setTourSteps([]);
+    setTourStepIndex(0);
+    setTourAnnouncement('Guided walkthrough ended.');
+    returnToDock();
+  }, [returnToDock]);
+
+  const jumpToWalkthroughStep = useCallback(
+    (nextIndex: number) => {
+      if (tourSteps.length === 0) return;
+      if (nextIndex >= tourSteps.length) {
+        setIsTourActive(false);
+        setIsTourPaused(false);
+        clearUIHighlight();
+        setFlightTarget(null);
+        setPetActionState('delighted');
+        setTourAnnouncement('Guided walkthrough complete.');
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: 'assistant',
+            content:
+              'That completes our full walkthrough of Orchiné Studio. Ask me anytime if you want to revisit Floravé, Sylvéa, Floriellé, Naturéa, or inspect any section in 3D.',
+          },
+        ]);
+        return;
+      }
+      const clamped = Math.max(0, nextIndex);
+      setTourStepIndex(clamped);
+      applyWalkthroughStep(tourSteps[clamped], clamped, tourSteps.length);
+    },
+    [tourSteps, applyWalkthroughStep, clearUIHighlight]
+  );
+
+  // Automatic Tour Step Timer when Tour is running & unpaused
+  useEffect(() => {
+    if (!isTourActive || isTourPaused || tourSteps.length === 0) return;
+    const currentStep = tourSteps[tourStepIndex];
+    if (!currentStep) return;
+
+    const timer = setTimeout(() => {
+      jumpToWalkthroughStep(tourStepIndex + 1);
+    }, currentStep.durationMs);
+
+    return () => clearTimeout(timer);
+  }, [isTourActive, isTourPaused, tourSteps, tourStepIndex, jumpToWalkthroughStep]);
+
   // Execute Tool Calls returned from Orchéllia
   const executeToolCalls = useCallback(
     (toolCalls: ToolCall[]) => {
       for (const tool of toolCalls) {
         switch (tool.name) {
+          case 'start_walkthrough': {
+            const rawScope = tool.arguments.scope;
+            const scope: 'full' | 'collection' | 'craft' =
+              rawScope === 'collection' || rawScope === 'craft' ? rawScope : 'full';
+            startWalkthrough(scope);
+            break;
+          }
+          case 'navigate_page': {
+            const rawRoute = String(tool.arguments.route || '/studio');
+            const route = VALID_ROUTES.has(rawRoute) ? rawRoute : '/studio';
+            const rawScarf = String(tool.arguments.scarfId || '');
+            const scarfId = VALID_SCARF_IDS.has(rawScarf as ScarfId)
+              ? (rawScarf as ScarfId)
+              : undefined;
+            const sectionId =
+              typeof tool.arguments.sectionId === 'string'
+                ? tool.arguments.sectionId
+                : undefined;
+            navigateAndFocus(route, { scarfId, sectionId });
+            flyToTarget(sectionId || route, route === '/' ? 'Landing' : route.replace('/', '').toUpperCase());
+            break;
+          }
           case 'select_scarf': {
-            const scarfId = tool.arguments.scarfId as 'solstice' | 'fern-whisper' | 'indigo-flora' | 'iron-oak';
-            if (scarfId) {
+            const rawId = String(tool.arguments.scarfId || '');
+            if (VALID_SCARF_IDS.has(rawId as ScarfId)) {
+              const scarfId = rawId as ScarfId;
               selectScarf(scarfId);
               setHeroMode('canvas');
-              flyToTarget('canvas', `${scarfId} Silk Weave`);
+              const s = SCARVES[scarfId];
+              flyToTarget('canvas', s ? `${s.name} Silk` : scarfId);
             }
             break;
           }
           case 'set_3d_view': {
-            const preset = tool.arguments.preset as 'front' | 'drape_detail' | 'full_spin' | 'top_down';
-            if (preset) {
-              set3DView(preset);
+            const rawPreset = String(tool.arguments.preset || '');
+            if (VALID_PRESETS.has(rawPreset as View3DPreset)) {
+              set3DView(rawPreset as View3DPreset);
               setHeroMode('canvas');
+              setStoreMedia('3d');
               flyToTarget('canvas', '3D Camera View');
             }
             break;
           }
+          case 'set_store_media': {
+            const rawView = String(tool.arguments.view || '3d');
+            if (rawView === '0') setStoreMedia(0);
+            else if (rawView === '1') setStoreMedia(1);
+            else if (rawView === '2') setStoreMedia(2);
+            else setStoreMedia('3d');
+            break;
+          }
           case 'zoom_ui': {
-            const target = tool.arguments.target as string;
-            const level = (tool.arguments.level as number) || 1.8;
+            const target = String(tool.arguments.target || '');
+            const level = Number(tool.arguments.level) || 1.8;
             if (target === 'reset') {
               resetZoom();
               returnToDock();
             } else if (target === '3d_scarf') {
               setHeroMode('canvas');
-              setZoom('3d_scarf', level);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              setStoreMedia('3d');
+              set3DView('drape_detail');
+              navigateAndFocus('/store', { zoomTarget: '3d_scarf', zoomLevel: level });
               flyToTarget('canvas', '3D Weave Inspection');
             } else if (target === 'craft_loupe') {
-              const el = document.getElementById('craft');
-              if (el) el.scrollIntoView({ behavior: 'smooth' });
-              setZoom('craft_loupe', level);
-              highlightUI('craft', '2.5× Macro Loupe inspection of natural dye formulation');
+              navigateAndFocus('/studio', {
+                sectionId: 'craft',
+                highlightId: 'craft',
+                highlightText: '2.5× Macro Loupe inspection of botanical formulation',
+                zoomTarget: 'craft_loupe',
+                zoomLevel: level,
+              });
               flyToTarget('craft', 'Craft Lab Alchemy');
             } else if (target === 'collection_tray') {
-              const el = document.getElementById('collection');
-              if (el) el.scrollIntoView({ behavior: 'smooth' });
-              setZoom('collection_tray', level);
+              navigateAndFocus('/studio', {
+                sectionId: 'collection',
+                zoomTarget: 'collection_tray',
+                zoomLevel: level,
+              });
               flyToTarget('collection', 'Collection Tray');
             }
             break;
           }
           case 'focus_section': {
-            const sectionId = tool.arguments.sectionId as string;
+            const sectionId = String(tool.arguments.sectionId || '');
             if (sectionId) {
-              const el = document.getElementById(sectionId);
-              if (el) el.scrollIntoView({ behavior: 'smooth' });
+              navigateAndFocus('/studio', { sectionId });
               flyToTarget(sectionId, sectionId.toUpperCase());
             }
             break;
           }
           case 'highlight_ui': {
-            const targetId = tool.arguments.targetId as string;
-            const explanation = (tool.arguments.explanation as string) || null;
+            const targetId = String(tool.arguments.targetId || '');
+            const explanation =
+              typeof tool.arguments.explanation === 'string' ? tool.arguments.explanation : null;
             if (targetId) {
               highlightUI(targetId, explanation);
               flyToTarget(targetId, explanation || 'Focus Target');
             }
             break;
           }
+          case 'add_to_bag': {
+            const rawId = String(tool.arguments.scarfId || activeScarfId);
+            const scarfId: ScarfId = VALID_SCARF_IDS.has(rawId as ScarfId)
+              ? (rawId as ScarfId)
+              : 'florave';
+            const qty = Math.max(1, Number(tool.arguments.quantity) || 1);
+            selectScarf(scarfId);
+            useStudioStore.getState().addToBag(scarfId, qty);
+            if (pathname !== '/store' && pathname !== '/studio') {
+              navigateAndFocus('/store', { scarfId });
+            } else {
+              useStudioStore.getState().openBag();
+            }
+            setPetActionState('delighted');
+            flyToTarget('bag', 'Atelier Bag');
+            break;
+          }
           case 'open_bag': {
-            useStudioStore.getState().openBag();
+            if (pathname !== '/store' && pathname !== '/studio') {
+              navigateAndFocus('/store');
+              setTimeout(() => useStudioStore.getState().openBag(), 450);
+            } else {
+              useStudioStore.getState().openBag();
+            }
             setPetActionState('delighted');
             flyToTarget('bag', 'Atelier Bag');
             break;
@@ -400,21 +835,38 @@ export function OrchelliaPet() {
             setPetActionState('delighted');
             break;
           }
+          case 'open_passport': {
+            navigateAndFocus('/passport');
+            setPetActionState('delighted');
+            break;
+          }
           default:
             break;
         }
       }
     },
-    [selectScarf, setHeroMode, set3DView, highlightUI, setZoom, resetZoom, flyToTarget, returnToDock]
+    [
+      activeScarfId,
+      pathname,
+      startWalkthrough,
+      navigateAndFocus,
+      selectScarf,
+      setHeroMode,
+      set3DView,
+      setStoreMedia,
+      highlightUI,
+      resetZoom,
+      flyToTarget,
+      returnToDock,
+    ]
   );
 
-  // Send message to Orchéllia with pre-fetched voice audio & synchronized word streaming
+  // Send message to Orchéllia with grounded route/scarf context
   const handleSendMessage = useCallback(
     async (text: string) => {
       const trimmed = text.trim();
       if (!trimmed || isChatLoading) return;
 
-      // Add user message to UI immediately
       const newMessages: ChatMessage[] = [...messages, { role: 'user', content: trimmed }];
       setMessages(newMessages);
       setInputText('');
@@ -423,51 +875,60 @@ export function OrchelliaPet() {
       setPetActionState('thinking');
 
       try {
-        // 1. Fetch Chat Completion from /api/orchellia/chat
         const res = await fetch('/api/orchellia/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             messages: newMessages.map((m) => ({ role: m.role, content: m.content })),
+            currentRoute: pathname,
+            activeScarfId,
           }),
         });
 
         const data = await res.json();
-        const replyMessage = data.message || 'I am here with you in the atelier.';
+        const replyMessage =
+          data.message || 'I am here with you in the atelier. What shall we explore next?';
 
-        // Execute tool calls (and initiate flight if target exists)
+        const didStartWalkthrough =
+          Array.isArray(data.toolCalls) &&
+          data.toolCalls.some((t: ToolCall) => t.name === 'start_walkthrough');
+
         if (data.toolCalls && Array.isArray(data.toolCalls)) {
           executeToolCalls(data.toolCalls);
         }
 
-        // 2. Pre-fetch Voice Audio BEFORE streaming text so words reveal *as* she speaks
+        // Pre-fetch Voice Audio unless tour immediately emits structured step narrations
         let audioBlobUrl: string | null = null;
-        try {
-          setIsVoiceLoading(true);
-          const voiceRes = await fetch('/api/orchellia/voice', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text: replyMessage }),
-          });
+        if (!didStartWalkthrough) {
+          try {
+            setIsVoiceLoading(true);
+            const voiceRes = await fetch('/api/orchellia/voice', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ text: replyMessage }),
+            });
 
-          if (voiceRes.ok) {
-            const blob = await voiceRes.blob();
-            audioBlobUrl = URL.createObjectURL(blob);
-          } else {
-            const err = await voiceRes.json().catch(() => ({}));
-            if (err.error === 'OPENAI_API_KEY_REQUIRED') {
-              setVoiceNotice('Atelier Preview: Add OPENAI_API_KEY in .env.local to stream Sol voice.');
+            if (voiceRes.ok) {
+              const blob = await voiceRes.blob();
+              audioBlobUrl = URL.createObjectURL(blob);
+            } else {
+              const err = await voiceRes.json().catch(() => ({}));
+              if (err.error === 'OPENAI_API_KEY_REQUIRED') {
+                setVoiceNotice('Atelier Preview: Add OPENAI_API_KEY in .env.local to stream Sol voice.');
+              }
             }
+          } catch (vErr) {
+            console.warn('Voice generation warning:', vErr);
+          } finally {
+            setIsVoiceLoading(false);
           }
-        } catch (vErr) {
-          console.warn('Voice generation warning:', vErr);
-        } finally {
-          setIsVoiceLoading(false);
-          setIsChatLoading(false);
         }
 
-        // 3. Begin synchronized word streaming as voice speaks!
-        await streamWordsSynchronizedWithVoice(replyMessage, audioBlobUrl);
+        setIsChatLoading(false);
+
+        if (!didStartWalkthrough) {
+          await streamWordsSynchronizedWithVoice(replyMessage, audioBlobUrl);
+        }
       } catch (err) {
         console.error('Chat error:', err);
         setIsChatLoading(false);
@@ -477,15 +938,21 @@ export function OrchelliaPet() {
           {
             role: 'assistant',
             content:
-              'The steam in the atelier is thick right now. Solstice rests on the table before you—shall we look at its golden leaves?',
+              'The atelier breeze softened for a moment. Floravé ($285), Sylvéa ($295), Floriellé ($320), and Naturéa ($310) remain ready in the 3D Store—or ask for a full walkthrough.',
           },
         ]);
       }
     },
-    [messages, isChatLoading, executeToolCalls, streamWordsSynchronizedWithVoice]
+    [
+      messages,
+      isChatLoading,
+      pathname,
+      activeScarfId,
+      executeToolCalls,
+      streamWordsSynchronizedWithVoice,
+    ]
   );
 
-  // Play audio on demand for existing messages
   const handlePlayVoiceOnDemand = async (textToSpeak: string) => {
     if (isVoicePlaying) {
       if (audioRef.current) {
@@ -498,7 +965,9 @@ export function OrchelliaPet() {
 
     try {
       setIsVoiceLoading(true);
-      setPetActionState('thinking');
+      setVoiceNotice(null);
+      setPetActionState('speaking');
+
       const res = await fetch('/api/orchellia/voice', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -506,56 +975,54 @@ export function OrchelliaPet() {
       });
 
       if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        if (err.error === 'OPENAI_API_KEY_REQUIRED') {
+          setVoiceNotice('Atelier Preview: Add OPENAI_API_KEY in .env.local for Sol Voice playback.');
+        } else {
+          setVoiceNotice('Unable to stream voice right now.');
+        }
         setIsVoiceLoading(false);
         setPetActionState('idle');
         return;
       }
 
-      const audioBlob = await res.blob();
-      const audioUrl = URL.createObjectURL(audioBlob);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
 
       if (audioRef.current) {
         audioRef.current.pause();
       }
 
-      const audio = new Audio(audioUrl);
+      const audio = new Audio(url);
       audioRef.current = audio;
 
       audio.onended = () => {
         setIsVoicePlaying(false);
         setPetActionState('idle');
-        URL.revokeObjectURL(audioUrl);
+        URL.revokeObjectURL(url);
       };
 
-      await audio.play();
+      audio.onerror = () => {
+        setIsVoicePlaying(false);
+        setPetActionState('idle');
+        URL.revokeObjectURL(url);
+      };
+
       setIsVoicePlaying(true);
-      setIsVoiceLoading(false);
-      setPetActionState('speaking');
-    } catch {
-      setIsVoiceLoading(false);
+      await audio.play();
+    } catch (err) {
+      console.error('Audio playback failed:', err);
+      setIsVoicePlaying(false);
       setPetActionState('idle');
+    } finally {
+      setIsVoiceLoading(false);
     }
   };
 
-  // Handle clicking the contextual text selection pill
-  const handleSelectPillClick = () => {
-    if (!selectionPill) return;
-    const selectedPhrase = selectionPill.text;
-
-    window.getSelection()?.removeAllRanges();
-    setSelectionPill(null);
-
-    setIsChatOpen(true);
-    handleSendMessage(`What can you tell me about "${selectedPhrase}"?`);
-  };
-
-  // Push-to-Talk Speech Recognition
   const toggleSpeechRecognition = () => {
-    if (typeof window === 'undefined') return;
-
     if (isListening) {
       if (recognitionRef.current) {
-        recognitionRef.current.stop();
+        recognitionRef.current.abort();
       }
       setIsListening(false);
       setPetActionState('idle');
@@ -582,7 +1049,7 @@ export function OrchelliaPet() {
         setVoiceNotice('Listening to your voice...');
       };
 
-      recognition.onresult = (event: any) => {
+      recognition.onresult = (event) => {
         const transcript = event.results[0]?.[0]?.transcript;
         if (transcript) {
           setInputText(transcript);
@@ -591,7 +1058,7 @@ export function OrchelliaPet() {
         }
       };
 
-      recognition.onerror = (event: any) => {
+      recognition.onerror = (event) => {
         console.warn('Speech recognition notice:', event.error);
         setIsListening(false);
         setPetActionState('idle');
@@ -615,140 +1082,106 @@ export function OrchelliaPet() {
     }
   };
 
-  // Dynamic Context-Aware Suggestions based on current active scarf
+  // Context-Aware Suggestions synced strictly with live catalog & routes
   const getDynamicContextSuggestions = () => {
+    const activeName = activeScarf?.name || 'Floravé';
+    const items: { label: string; action: () => void }[] = [
+      {
+        label: 'Full Studio Walkthrough',
+        action: () => handleSendMessage('Give me a full walkthrough of the website'),
+      },
+      {
+        label: `Inspect ${activeName} in 3D`,
+        action: () => handleSendMessage(`Show me ${activeName} inside the 3D Store`),
+      },
+    ];
+
     switch (activeScarfId) {
-      case 'solstice':
-        return [
+      case 'florave':
+        items.push(
           {
-            label: 'Why sun-cured eucalyptus?',
-            action: () => handleSendMessage('Why do you use sun-cured eucalyptus leaves in Solstice?'),
+            label: 'Floravé dye & price',
+            action: () =>
+              handleSendMessage('Tell me about Floravé botanicals, price, and philosophy.'),
           },
           {
-            label: 'Zoom into 3D weave detail',
-            action: () => {
-              setHeroMode('canvas');
-              setZoom('3d_scarf', 1.9);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-              flyToTarget('canvas', 'Solstice Silk Weave');
-              handleSendMessage('Zoom into the 3D silk weave to inspect the golden amber print.');
-            },
+            label: 'Explore Craft Lab 2.5× Loupe',
+            action: () => handleSendMessage('Take me to the Craft Lab macro loupe.'),
+          }
+        );
+        break;
+      case 'sylvea':
+        items.push(
+          {
+            label: 'Sylvéa daun & tanin',
+            action: () =>
+              handleSendMessage('Tell me about Sylvéa daun pepaya, pakis, jati, mangga & kembang sepatu.'),
           },
           {
-            label: 'How is golden amber achieved?',
-            action: () => handleSendMessage('What botanical dyes create the golden amber hue of Solstice?'),
+            label: 'Drape Styling Guide',
+            action: () => handleSendMessage('Show me how to drape and knot silk scarves.'),
+          }
+        );
+        break;
+      case 'florielle':
+        items.push(
+          {
+            label: 'Floriellé 6 komponen bunga',
+            action: () =>
+              handleSendMessage('Tell me about Floriellé botanical components and price.'),
           },
           {
-            label: 'Add Solstice to Bag',
-            action: () => {
-              useStudioStore.getState().addToBag('solstice', 1);
-              setPetActionState('delighted');
-              flyToTarget('bag', 'Atelier Bag');
-              handleSendMessage('I have placed Solstice in your atelier bag.');
-            },
-          },
-        ];
-      case 'fern-whisper':
-        return [
+            label: '360° Spin view',
+            action: () => handleSendMessage('Rotate Floriellé with 360 degree spin in the 3D Store.'),
+          }
+        );
+        break;
+      case 'naturea':
+        items.push(
           {
-            label: 'Why sword fern silhouettes?',
-            action: () => handleSendMessage('Tell me about the Pacific sword ferns in Fern Whisper.'),
+            label: 'Daun Mania & Daun Jati',
+            action: () =>
+              handleSendMessage('Explain Naturéa components with Daun Mania, Bunga Asoka, and Daun Jati.'),
           },
           {
-            label: 'Explain iron tannin mordant',
-            action: () => handleSendMessage('What role does the mineral iron water play in Fern Whisper?'),
-          },
-          {
-            label: 'Zoom into ghost fronds',
-            action: () => {
-              setHeroMode('canvas');
-              setZoom('3d_scarf', 1.9);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-              flyToTarget('canvas', 'Fern Whisper Silk');
-              handleSendMessage('Zoom into the ghost fronds on the Fern Whisper silk.');
-            },
-          },
-          {
-            label: 'How to drape with tailoring',
-            action: () => {
-              setShowStylingModal(true);
-              setPetActionState('delighted');
-              handleSendMessage('Demonstrate how to drape Fern Whisper with tailored pieces.');
-            },
-          },
-        ];
-      case 'indigo-flora':
-        return [
-          {
-            label: 'The 9-month cold fermented vat',
-            action: () => handleSendMessage('Explain how your 9-month earthenware indigo vat works.'),
-          },
-          {
-            label: 'Why persistent lapis lazuli?',
-            action: () => handleSendMessage('Why is living fermented indigo so rich on silk?'),
-          },
-          {
-            label: 'Zoom in Craft Lab loupe',
-            action: () => {
-              const el = document.getElementById('craft');
-              if (el) el.scrollIntoView({ behavior: 'smooth' });
-              setZoom('craft_loupe', 1.8);
-              flyToTarget('craft', 'Craft Lab Indigo Vats');
-              handleSendMessage('Zoom into the Craft Lab to observe the living indigo vats.');
-            },
-          },
-          {
-            label: 'Inspect 3D silk drape',
-            action: () => {
-              setHeroMode('canvas');
-              set3DView('drape_detail');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-              flyToTarget('canvas', '3D Silk Drape');
-            },
-          },
-        ];
-      case 'iron-oak':
-        return [
-          {
-            label: 'What causes the violet charcoal hue?',
-            action: () => handleSendMessage('What chemical reaction creates the smoky charcoal and violet in Iron Oak?'),
-          },
-          {
-            label: 'Oak gall tannin chemistry',
-            action: () => handleSendMessage('Why are foraged oak galls so important to your iron prints?'),
-          },
-          {
-            label: 'Zoom into charcoal hem',
-            action: () => {
-              setHeroMode('canvas');
-              setZoom('3d_scarf', 1.8);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-              flyToTarget('canvas', 'Iron Oak Hem Detail');
-              handleSendMessage('Zoom into the charcoal and violet hem detail of Iron Oak.');
-            },
-          },
-          {
-            label: 'View Parisian Bias knot',
-            action: () => {
-              setShowStylingModal(true);
-              setPetActionState('delighted');
-              handleSendMessage('How should I style the Iron Oak scarf using the Parisian Bias Knot?');
-            },
-          },
-        ];
+            label: 'View About Us (Cohort 11.2)',
+            action: () => handleSendMessage('Who created Orchiné Studio?'),
+          }
+        );
+        break;
       default:
-        return [
-          {
-            label: 'Where should I wander?',
-            action: () => handleSendMessage('Where do you recommend I begin in the atelier?'),
-          },
-          {
-            label: 'Tell me about the scarves',
-            action: () => handleSendMessage('Tell me about the 4 launch botanical scarves.'),
-          },
-        ];
+        items.push({
+          label: 'Compare 4 launch scarves',
+          action: () => handleSendMessage('Compare all 4 launch scarves and their prices.'),
+        });
+        break;
     }
+
+    if (pathname !== '/about') {
+      items.push({
+        label: 'Meet Cohort 11.2 Creators',
+        action: () => handleSendMessage('Show me the About Us page and creators.'),
+      });
+    }
+    items.push({
+      label: 'Open 3D Eco-Passport',
+      action: () => handleSendMessage('Open the 3D Eco-Passport Signature Card studio.'),
+    });
+
+    return items;
   };
+
+  // Hide the ambient pet avatar on /lobby when idle (since /lobby already stars Orchéllia centered),
+  // but keep active chat / tours visible across every route including /lobby and /.
+  const hideIdlePetOnLobby = pathname === '/lobby' && !isChatOpen && !isTourActive;
+  const isLandingCompact = pathname === '/' && !isChatOpen && !isTourActive;
+
+  if (hideIdlePetOnLobby) {
+    return null;
+  }
+
+  const currentTourStep =
+    isTourActive && tourSteps.length > 0 ? tourSteps[tourStepIndex] : null;
 
   return (
     <>
@@ -756,55 +1189,58 @@ export function OrchelliaPet() {
       {selectionPill && (
         <div
           style={{
-            position: 'fixed',
             left: `${selectionPill.x}px`,
             top: `${selectionPill.y}px`,
-            transform: 'translate(-50%, -100%)',
           }}
-          className="orchellia-selection-pill z-50 animate-in fade-in zoom-in-95 duration-200"
+          className="orchellia-selection-pill fixed -translate-x-1/2 -translate-y-full z-50 animate-in zoom-in-95 fade-in duration-150 pointer-events-auto"
         >
           <button
-            onClick={handleSelectPillClick}
-            className="flex items-center space-x-2 px-3.5 py-2 rounded-full border border-white/15 bg-[#110D21]/95 backdrop-blur-xl text-[#FAF7F2] shadow-2xl hover:bg-white hover:text-[#110D21] transition-colors duration-200 group cursor-pointer"
+            onClick={() => {
+              const query = `Explain this in Orchiné Studio: "${selectionPill.text}"`;
+              setSelectionPill(null);
+              setIsChatOpen(true);
+              handleSendMessage(query);
+            }}
+            className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-[#1C1438] text-white border border-botanical-marigold/60 shadow-2xl hover:border-botanical-marigold hover:scale-105 transition-all text-xs font-medium cursor-pointer"
           >
-            <Leaf className="w-3.5 h-3.5 text-[#BB9AEF] group-hover:text-[#110D21] transition-colors" />
-            <span className="font-sans text-xs">
-              Ask Orchéllia about &ldquo;
-              <span className="font-medium max-w-[140px] truncate inline-block align-bottom text-[#BB9AEF] group-hover:text-[#110D21]">
-                {selectionPill.text}
-              </span>
-              &rdquo;
-            </span>
+            <Leaf className="w-3.5 h-3.5 text-botanical-marigold animate-pulse" />
+            <span>Ask Orchéllia</span>
           </button>
+          <div className="w-2.5 h-2.5 bg-[#1C1438] border-r border-b border-botanical-marigold/60 rotate-45 mx-auto -mt-1.5" />
         </div>
       )}
 
-      {/* 🔍 Global Active Zoom Indicator Pill */}
+      {/* Zoom Reset HUD Pill when magnified */}
       {zoomState.isZoomed && (
-        <div className="fixed top-20 right-6 z-40 animate-in fade-in slide-in-from-top-4 duration-300">
+        <div className="fixed top-20 right-6 z-50 animate-in fade-in slide-in-from-top-3 duration-300">
           <button
             onClick={() => {
               resetZoom();
               returnToDock();
             }}
-            className="flex items-center space-x-2 px-3.5 py-1.5 rounded-full glass-panel border border-botanical-marigold/60 bg-brand-noir/90 text-brand-ecru shadow-xl hover:border-botanical-marigold transition-all group"
+            className="flex items-center space-x-2 px-3.5 py-1.5 rounded-full glass-panel border border-botanical-marigold/60 bg-brand-noir/90 text-brand-ecru shadow-xl hover:border-botanical-marigold transition-all group cursor-pointer"
           >
             <ZoomOut className="w-3.5 h-3.5 text-botanical-marigold group-hover:scale-110 transition-transform" />
             <span className="text-[11px] font-mono tracking-wider uppercase">
               Zoom Active: {zoomState.target === '3d_scarf' ? '3D Silk Weave' : 'Craft Lab'}
             </span>
             <span className="text-[10px] text-brand-sand/60 group-hover:text-brand-ecru">
-              (Click to Reset)
+              (Reset)
             </span>
           </button>
         </div>
       )}
 
-      {/* 🌸 Living Orchid Pet Container with Smooth Waypoint Flight Physics */}
+      {/* Polite Screen Reader Announcement for Tour Transitions */}
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {tourAnnouncement}
+      </div>
+
+      {/* 🌸 Living Orchid Pet Container */}
       <motion.div
         animate={{
-          x: flightTarget ? flightTarget.x : 0,
-          y: flightTarget ? flightTarget.y : 0,
+          x: flightTarget && !isChatOpen && !isTourActive ? flightTarget.x : 0,
+          y: flightTarget && !isChatOpen && !isTourActive ? flightTarget.y : 0,
         }}
         transition={{
           type: 'spring',
@@ -813,16 +1249,84 @@ export function OrchelliaPet() {
           mass: 0.8,
         }}
         style={{ contain: 'layout style' }}
-        className="orchellia-pet-container fixed bottom-6 right-6 z-40 flex flex-col items-end pointer-events-auto select-none"
+        className="orchellia-pet-container fixed bottom-5 right-5 z-40 flex flex-col items-end pointer-events-auto select-none max-w-[calc(100vw-2rem)]"
       >
-        {/* Floating Waypoint Beacon Indicator when hovering across UI */}
-        {flightTarget && (
-          <div className="mb-2 glass-pill px-3 py-1 rounded-full text-[10px] font-mono tracking-widest uppercase text-botanical-marigold bg-[#141210]/90 border border-botanical-marigold/40 shadow-xl flex items-center space-x-1.5 animate-in fade-in duration-300">
+        {/* Active Guided Tour Non-Modal Control Bar (Modern Web Guidance Persistent Tour pattern) */}
+        {isTourActive && currentTourStep && (
+          <div
+            role="region"
+            aria-label="Autonomous Atelier Walkthrough Controls"
+            className="mb-2.5 w-[calc(100vw-2rem)] sm:w-[400px] rounded-xl bg-[#181232]/95 border border-botanical-marigold/45 px-3.5 py-2.5 shadow-2xl backdrop-blur-xl flex items-center justify-between gap-2"
+          >
+            <div className="min-w-0">
+              <div className="flex items-center space-x-1.5 text-[10px] font-mono uppercase tracking-wider text-botanical-marigold">
+                <Compass className="w-3 h-3 animate-spin-slow flex-shrink-0" />
+                <span>
+                  Tour {tourStepIndex + 1}/{tourSteps.length}
+                </span>
+                <span className="text-white/40">•</span>
+                <span className="text-white/75 truncate">{currentTourStep.route}</span>
+              </div>
+              <p className="text-xs font-medium text-white truncate mt-0.5">
+                {currentTourStep.title}
+              </p>
+            </div>
+
+            <div className="flex items-center space-x-1 flex-shrink-0">
+              <button
+                type="button"
+                onClick={() => jumpToWalkthroughStep(tourStepIndex - 1)}
+                disabled={tourStepIndex === 0}
+                className="p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 disabled:opacity-30 cursor-pointer"
+                aria-label="Previous tour stop"
+                title="Previous stop"
+              >
+                <SkipBack className="w-3.5 h-3.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsTourPaused((p) => !p)}
+                className="p-1.5 rounded-lg text-botanical-marigold hover:bg-white/10 cursor-pointer"
+                aria-label={isTourPaused ? 'Resume walkthrough' : 'Pause walkthrough'}
+                title={isTourPaused ? 'Resume' : 'Pause'}
+              >
+                {isTourPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => jumpToWalkthroughStep(tourStepIndex + 1)}
+                className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 cursor-pointer"
+                aria-label="Next tour stop"
+                title="Next stop"
+              >
+                <SkipForward className="w-3.5 h-3.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={stopWalkthrough}
+                className="p-1.5 rounded-lg text-rose-300/80 hover:text-rose-200 hover:bg-rose-500/15 cursor-pointer"
+                aria-label="Stop walkthrough"
+                title="Stop tour"
+              >
+                <Square className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Floating Waypoint Beacon Indicator when inspecting an element */}
+        {flightTarget && !isTourActive && (
+          <div className="mb-2 glass-pill px-3 py-1 rounded-full text-[10px] font-mono tracking-widest uppercase text-botanical-marigold bg-[#141210]/90 border border-botanical-marigold/40 shadow-xl flex items-center space-x-1.5">
             <Navigation className="w-3 h-3 animate-spin-slow" />
             <span>Guiding: {flightTarget.label}</span>
             <button
+              type="button"
               onClick={returnToDock}
-              className="ml-1 text-brand-sand/60 hover:text-brand-ecru transition-colors"
+              className="ml-1 text-brand-sand/60 hover:text-brand-ecru transition-colors cursor-pointer"
+              aria-label="Clear focus indicator"
               title="Return to dock"
             >
               <X className="w-3 h-3" />
@@ -830,35 +1334,48 @@ export function OrchelliaPet() {
           </div>
         )}
 
-        {/* Refined Atelier Concierge Dialogue Panel */}
+        {/* Refined Non-Modal Atelier Concierge Dialogue Panel */}
         {isChatOpen && (
           <div
             role="dialog"
-            aria-label="Orchéllia Atelier Concierge"
-            className="mb-3 w-[calc(100vw-2rem)] sm:w-[400px] max-h-[72vh] rounded-2xl bg-[#110D21]/95 border border-white/12 shadow-[0_24px_64px_rgba(0,0,0,0.65)] backdrop-blur-2xl animate-in zoom-in-95 slide-in-from-bottom-4 duration-200 relative flex flex-col overflow-hidden"
+            aria-labelledby="orchellia-dialog-title"
+            className="mb-3 w-[calc(100vw-2rem)] sm:w-[400px] max-h-[68vh] rounded-2xl bg-[#110D21]/95 border border-white/15 shadow-[0_24px_64px_rgba(0,0,0,0.65)] backdrop-blur-2xl animate-in zoom-in-95 slide-in-from-bottom-4 duration-200 relative flex flex-col overflow-hidden"
           >
-            {/* Header: Editorial Title + Active Scarf Context + Actions */}
+            {/* Header: Editorial Title + Active Scarf & Route Context + Actions */}
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10 flex-shrink-0">
               <div className="min-w-0">
-                <h4 className="font-serif text-base font-medium tracking-wide text-[#FAF7F2] leading-tight">
+                <h2
+                  id="orchellia-dialog-title"
+                  className="font-serif text-base font-medium tracking-wide text-[#FAF7F2] leading-tight"
+                >
                   Orchéllia
-                </h4>
-                <p className="text-[11px] font-sans text-white/50 truncate mt-0.5">
-                  Atelier Concierge · {activeScarf.name}
+                </h2>
+                <p className="text-[11px] font-sans text-white/55 truncate mt-0.5">
+                  {activeScarf?.name || 'Floravé'} · {pathname === '/' ? 'Landing' : pathname}
                 </p>
               </div>
 
               <div className="flex items-center space-x-1 flex-shrink-0">
+                {!isTourActive && (
+                  <button
+                    type="button"
+                    onClick={() => startWalkthrough('full')}
+                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-mono uppercase tracking-wider text-[#FFF2B1] flex items-center space-x-1 transition-colors cursor-pointer"
+                    title="Start AI-Led Full Website Walkthrough"
+                  >
+                    <Compass className="w-3 h-3" />
+                    <span>Tour</span>
+                  </button>
+                )}
+
                 <button
+                  type="button"
                   onClick={() => {
                     if (zoomState.isZoomed && zoomState.target === '3d_scarf') {
                       resetZoom();
                       returnToDock();
                     } else {
-                      setHeroMode('canvas');
-                      setZoom('3d_scarf', 1.8);
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                      flyToTarget('canvas', '3D Scarf Weave');
+                      executeToolCalls([{ name: 'zoom_ui', arguments: { target: '3d_scarf', level: 1.8 } }]);
                     }
                   }}
                   className="w-8 h-8 rounded-lg flex items-center justify-center text-white/55 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
@@ -869,6 +1386,7 @@ export function OrchelliaPet() {
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => setIsChatOpen(false)}
                   className="w-8 h-8 rounded-lg flex items-center justify-center text-white/55 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                   aria-label="Close dialogue"
@@ -879,10 +1397,13 @@ export function OrchelliaPet() {
               </div>
             </div>
 
-            {/* Scrollable Editorial Conversation Feed */}
+            {/* Scrollable Editorial Conversation Feed with ARIA live region */}
             <div
               ref={chatScrollRef}
-              className="flex-1 overflow-y-auto px-5 py-4 space-y-5 scrollbar-thin scrollbar-thumb-white/10"
+              role="log"
+              aria-live="polite"
+              aria-relevant="additions text"
+              className="flex-1 overflow-y-auto px-5 py-4 space-y-4 scrollbar-thin scrollbar-thumb-white/10"
             >
               {messages.map((msg, idx) => (
                 <div
@@ -905,9 +1426,10 @@ export function OrchelliaPet() {
 
                       {msg.content && (
                         <button
+                          type="button"
                           onClick={() => handlePlayVoiceOnDemand(msg.content)}
                           disabled={isVoiceLoading}
-                          className="mt-2 inline-flex items-center space-x-1.5 text-[11px] font-sans text-white/50 hover:text-[#FFF2B1] transition-colors cursor-pointer disabled:opacity-50"
+                          className="mt-1.5 inline-flex items-center space-x-1.5 text-[11px] font-sans text-white/50 hover:text-[#FFF2B1] transition-colors cursor-pointer disabled:opacity-50"
                         >
                           {isVoiceLoading ? (
                             <Loader2 className="w-3 h-3 animate-spin" />
@@ -921,7 +1443,7 @@ export function OrchelliaPet() {
                       )}
                     </div>
                   ) : (
-                    <div className="px-3.5 py-2.5 rounded-2xl max-w-[84%] bg-white/[0.08] border border-white/10 text-[13px] leading-[1.55] font-sans text-white select-text">
+                    <div className="px-3.5 py-2 rounded-2xl max-w-[84%] bg-white/[0.08] border border-white/10 text-[13px] leading-[1.55] font-sans text-white select-text">
                       {msg.content}
                     </div>
                   )}
@@ -929,13 +1451,13 @@ export function OrchelliaPet() {
               ))}
 
               {isChatLoading && (
-                <div className="border-l border-[#BB9AEF]/35 pl-3.5 py-0.5 flex items-center space-x-2 text-xs font-sans text-white/50">
+                <div className="border-l border-[#BB9AEF]/35 pl-3.5 py-0.5 flex items-center space-x-2 text-xs font-sans text-white/55">
                   <span className="inline-flex space-x-1" aria-hidden="true">
                     <span className="w-1 h-1 rounded-full bg-white/50 animate-pulse" />
                     <span className="w-1 h-1 rounded-full bg-white/50 animate-pulse [animation-delay:150ms]" />
                     <span className="w-1 h-1 rounded-full bg-white/50 animate-pulse [animation-delay:300ms]" />
                   </span>
-                  <span>Composing reply…</span>
+                  <span>Guiding atelier response…</span>
                 </div>
               )}
             </div>
@@ -945,6 +1467,7 @@ export function OrchelliaPet() {
               <div className="mx-4 mb-2 text-[11px] font-sans text-[#FFF2B1]/90 bg-white/[0.05] border border-white/12 rounded-xl px-3 py-2 flex items-center justify-between">
                 <span>{voiceNotice}</span>
                 <button
+                  type="button"
                   onClick={() => setVoiceNotice(null)}
                   className="ml-2 text-white/50 hover:text-white cursor-pointer"
                   aria-label="Dismiss notice"
@@ -956,7 +1479,7 @@ export function OrchelliaPet() {
 
             {/* Curated Horizontal Prompt Strip */}
             <div className="px-5 py-2.5 border-t border-white/[0.08] flex-shrink-0">
-              <span className="text-[10px] font-sans uppercase tracking-[0.16em] text-white/40 block mb-2">
+              <span className="text-[10px] font-sans uppercase tracking-[0.16em] text-white/45 block mb-2">
                 Suggested
               </span>
               <div
@@ -966,9 +1489,10 @@ export function OrchelliaPet() {
                 {getDynamicContextSuggestions().map((suggestion, i) => (
                   <button
                     key={i}
+                    type="button"
                     onClick={suggestion.action}
                     disabled={isChatLoading}
-                    className="px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 hover:border-white/25 transition-colors text-[11px] font-sans text-white/80 hover:text-white whitespace-nowrap flex-shrink-0 cursor-pointer disabled:opacity-50"
+                    className="px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/12 hover:border-white/30 transition-colors text-[11px] font-sans text-white/85 hover:text-white whitespace-nowrap flex-shrink-0 cursor-pointer disabled:opacity-50"
                   >
                     {suggestion.label}
                   </button>
@@ -986,11 +1510,13 @@ export function OrchelliaPet() {
             >
               <div className="flex items-center gap-1.5 bg-white/[0.05] border border-white/12 focus-within:border-white/30 rounded-xl px-2.5 py-1.5 transition-colors">
                 <input
+                  ref={chatInputRef}
                   type="text"
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
-                  placeholder="Ask about weaves, dyes, or styling…"
-                  className="flex-1 bg-transparent px-1.5 py-1 text-[13px] font-sans text-white placeholder:text-white/35 focus:outline-none min-w-0"
+                  placeholder="Ask about Floravé, creators, or say 'full tour'…"
+                  aria-label="Ask Orchéllia"
+                  className="flex-1 bg-transparent px-1.5 py-1 text-[13px] font-sans text-white placeholder:text-white/40 focus:outline-none min-w-0"
                 />
 
                 <button
@@ -1021,85 +1547,110 @@ export function OrchelliaPet() {
           </div>
         )}
 
-        {/* 🌸 The Orchid Pet Character with Expressive Action Animations */}
-        <div className="relative flex flex-col items-center">
-          {/* Action State Visual: Inspecting Focal Beam */}
-          {petActionState === 'inspecting' && (
-            <div className="absolute -left-20 top-1/2 -translate-y-1/2 pointer-events-none flex items-center z-10 animate-in fade-in duration-300">
-              <div className="w-20 h-0.5 bg-gradient-to-r from-transparent via-botanical-marigold/80 to-botanical-marigold animate-pulse" />
-              <span className="w-3 h-3 rounded-full bg-botanical-marigold animate-ping opacity-75" />
+        {/* 🌸 The Orchid Pet Character + Persistent Companion Dock */}
+        <div className="relative flex flex-col items-end">
+          {!isLandingCompact && (
+            <div className="relative flex flex-col items-center self-center">
+              {/* Action State Visual: Inspecting Focal Beam */}
+              {petActionState === 'inspecting' && (
+                <div className="absolute -left-20 top-1/2 -translate-y-1/2 pointer-events-none flex items-center z-10">
+                  <div className="w-20 h-0.5 bg-gradient-to-r from-transparent via-botanical-marigold/80 to-botanical-marigold animate-pulse" />
+                  <span className="w-3 h-3 rounded-full bg-botanical-marigold animate-ping opacity-75" />
+                </div>
+              )}
+
+              {/* Action State Visual: Delighted Spore Burst */}
+              {petActionState === 'delighted' && (
+                <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-20">
+                  <span className="absolute w-3 h-3 rounded-full bg-[#BB9AEF] animate-ping" />
+                  <span className="absolute -top-4 -right-3 w-2.5 h-2.5 rounded-full bg-[#FFC8DD] animate-bounce" />
+                  <span className="absolute -bottom-3 -left-4 w-2 h-2 rounded-full bg-[#BB9AEF] animate-pulse" />
+                </div>
+              )}
+
+              {/* Action State Visual: Thinking Orbit */}
+              {petActionState === 'thinking' && (
+                <div className="absolute -inset-2 rounded-full border border-dashed border-[#BB9AEF]/60 animate-spin-slow pointer-events-none opacity-80" />
+              )}
+
+              {/* Orchid Pet Figure */}
+              <motion.button
+                type="button"
+                onClick={() => setIsChatOpen((o) => !o)}
+                animate={{
+                  y: petActionState === 'speaking' ? [0, -4, 0] : [0, -8, 0],
+                  scale:
+                    petActionState === 'speaking'
+                      ? 1.08
+                      : petActionState === 'delighted'
+                      ? 1.15
+                      : 1.0,
+                  rotate:
+                    petActionState === 'inspecting' ? -10 : petActionState === 'flying' ? 8 : 0,
+                }}
+                transition={{
+                  y: { repeat: Infinity, duration: 3.5, ease: 'easeInOut' },
+                  scale: { duration: 0.35 },
+                  rotate: { duration: 0.4 },
+                }}
+                aria-label="Open Orchéllia AI Assistant"
+                aria-expanded={isChatOpen}
+                className="relative cursor-pointer focus:outline-none group mb-2"
+              >
+                <div className="relative w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center pointer-events-none">
+                  <TransparentOrchelliaVideo
+                    src="/videos/orchellia-opening.mp4"
+                    ariaLabel="Orchéllia Orchid Companion"
+                    maxDimension={220}
+                    className="w-full h-full object-contain pointer-events-none"
+                  />
+                </div>
+              </motion.button>
             </div>
           )}
-
-          {/* Action State Visual: Delighted Spore Burst */}
-          {petActionState === 'delighted' && (
-            <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-20">
-              <span className="absolute w-3 h-3 rounded-full bg-[#BB9AEF] animate-ping" />
-              <span className="absolute -top-4 -right-3 w-2.5 h-2.5 rounded-full bg-[#FFC8DD] animate-bounce" />
-              <span className="absolute -bottom-3 -left-4 w-2 h-2 rounded-full bg-[#BB9AEF] animate-pulse" />
-              <span className="absolute -top-3 -left-3 w-2.5 h-2.5 rounded-full bg-[#FFF2B1] animate-ping" />
-            </div>
-          )}
-
-          {/* Action State Visual: Thinking Orbit */}
-          {petActionState === 'thinking' && (
-            <div className="absolute -inset-2 rounded-full border border-dashed border-[#BB9AEF]/60 animate-spin-slow pointer-events-none opacity-80" />
-          )}
-
-          {/* Orchid Pet Figure (Transparent animated character with zero background/shadow) */}
-          <motion.button
-            onClick={() => setIsChatOpen(!isChatOpen)}
-            animate={{
-              y: petActionState === 'speaking' ? [0, -4, 0] : [0, -8, 0],
-              scale: petActionState === 'speaking' ? 1.08 : petActionState === 'delighted' ? 1.15 : 1.0,
-              rotate: petActionState === 'inspecting' ? -12 : petActionState === 'flying' ? 8 : 0,
-            }}
-            transition={{
-              y: { repeat: Infinity, duration: 3.5, ease: 'easeInOut' },
-              scale: { duration: 0.35 },
-              rotate: { duration: 0.4 },
-            }}
-            aria-label="Orchéllia Orchid Pet"
-            className="relative cursor-pointer focus:outline-none group mb-2"
-          >
-            <div className="relative w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center pointer-events-none">
-              <TransparentOrchelliaVideo
-                src="/videos/orchellia-opening.mp4"
-                ariaLabel="Orchéllia Orchid Companion"
-                maxDimension={240}
-                className="w-full h-full object-contain pointer-events-none"
-              />
-            </div>
-          </motion.button>
 
           {/* Minimalist Atelier Companion Dock */}
-          <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-[#110D21]/92 border border-white/12 shadow-[0_12px_32px_rgba(0,0,0,0.5)] backdrop-blur-xl hover:border-white/25 transition-colors">
-            {/* Text Mode / Compose Prompt Button */}
+          <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-[#110D21]/92 border border-white/15 shadow-[0_12px_32px_rgba(0,0,0,0.5)] backdrop-blur-xl hover:border-white/30 transition-colors">
             <button
-              onClick={() => setIsChatOpen(!isChatOpen)}
+              type="button"
+              onClick={() => setIsChatOpen((o) => !o)}
               className={`p-1.5 rounded-full transition-colors flex items-center justify-center cursor-pointer ${
-                isChatOpen
-                  ? 'text-[#110D21] bg-white'
-                  : 'text-white/70 hover:text-white'
+                isChatOpen ? 'text-[#110D21] bg-white' : 'text-white/75 hover:text-white'
               }`}
-              title="Open Chat / Prompt"
-              aria-label="Open Chat / Prompt"
+              title={isChatOpen ? 'Hide Orchéllia Chat' : 'Open Orchéllia Chat'}
+              aria-label={isChatOpen ? 'Hide Orchéllia Chat' : 'Open Orchéllia Chat'}
             >
               <SquarePen className="w-3.5 h-3.5" />
             </button>
 
-            {/* Subtle Vertical Divider */}
             <div className="h-3.5 w-px bg-white/12" />
 
-            {/* Voice Mode / Live Waveform Button */}
             <button
+              type="button"
+              onClick={() => (isTourActive ? stopWalkthrough() : startWalkthrough('full'))}
+              className={`px-2 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider flex items-center space-x-1 transition-colors cursor-pointer ${
+                isTourActive
+                  ? 'bg-botanical-marigold text-[#110D21] font-semibold'
+                  : 'text-white/75 hover:text-white hover:bg-white/10'
+              }`}
+              title={isTourActive ? 'Stop Walkthrough Tour' : 'Start AI Full Walkthrough'}
+              aria-label={isTourActive ? 'Stop Walkthrough Tour' : 'Start AI Full Walkthrough'}
+            >
+              <Compass className="w-3 h-3" />
+              <span>{isTourActive ? 'Touring' : 'Tour'}</span>
+            </button>
+
+            <div className="h-3.5 w-px bg-white/12" />
+
+            <button
+              type="button"
               onClick={toggleSpeechRecognition}
               className={`p-1.5 rounded-full transition-colors flex items-center justify-center cursor-pointer ${
                 isListening
                   ? 'text-rose-300 bg-rose-500/20'
                   : isVoicePlaying
                   ? 'text-[#BB9AEF]'
-                  : 'text-white/70 hover:text-white'
+                  : 'text-white/75 hover:text-white'
               }`}
               title={
                 isListening
@@ -1110,13 +1661,10 @@ export function OrchelliaPet() {
               }
               aria-label="Voice Mode"
             >
-              {/* Clean Equalizer Waveform Bars */}
               <div className="flex items-center space-x-[2px] h-3.5 px-0.5">
                 <span
                   className={`w-[2px] rounded-full transition-all duration-300 ${
-                    isListening || isVoicePlaying
-                      ? 'bg-[#BB9AEF] animate-pulse h-2.5'
-                      : 'bg-current h-1.5'
+                    isListening || isVoicePlaying ? 'bg-[#BB9AEF] animate-pulse h-2.5' : 'bg-current h-1.5'
                   }`}
                 />
                 <span
@@ -1131,13 +1679,6 @@ export function OrchelliaPet() {
                     isListening || isVoicePlaying
                       ? 'bg-[#BB9AEF] animate-pulse [animation-delay:240ms] h-3'
                       : 'bg-current h-2.5'
-                  }`}
-                />
-                <span
-                  className={`w-[2px] rounded-full transition-all duration-300 ${
-                    isListening || isVoicePlaying
-                      ? 'bg-[#BB9AEF] animate-pulse [animation-delay:360ms] h-2'
-                      : 'bg-current h-1.5'
                   }`}
                 />
               </div>

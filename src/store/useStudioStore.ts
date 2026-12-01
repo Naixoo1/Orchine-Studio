@@ -6,6 +6,7 @@ import { ambientSound } from '../utils/ambientAudio';
 export type View3DPreset = 'front' | 'drape_detail' | 'full_spin' | 'top_down';
 export type HeroMode = 'film' | 'canvas';
 export type SectionId = 'hero' | 'collection' | 'craft' | 'lookbook';
+export type StoreMediaView = '3d' | 0 | 1 | 2;
 
 export interface CartItem {
   scarfId: ScarfItem['id'];
@@ -74,8 +75,9 @@ export interface StudioState {
   // Hero Mode
   heroMode: HeroMode;
 
-  // 3D Canvas State
+  // 3D Canvas & Store Media State
   viewPreset: View3DPreset;
+  storeMedia: StoreMediaView;
   cursor: {
     x: number; // Normalized -1 to 1
     y: number; // Normalized -1 to 1
@@ -116,6 +118,7 @@ export interface StudioState {
   selectScarf: (scarfId: ScarfItem['id']) => void;
   setHeroMode: (mode: HeroMode) => void;
   set3DView: (preset: View3DPreset) => void;
+  setStoreMedia: (view: StoreMediaView) => void;
   setCursor: (coords: { x: number; y: number; isHovering?: boolean; intensity?: number }) => void;
   highlightUI: (targetId: string | null, explanation?: string | null) => void;
   clearUIHighlight: () => void;
@@ -160,8 +163,9 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   // Initial Hero Mode
   heroMode: 'canvas',
 
-  // Initial 3D Canvas
+  // Initial 3D Canvas & Store Media
   viewPreset: 'front',
+  storeMedia: '3d',
   cursor: {
     x: 0,
     y: 0,
@@ -224,6 +228,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   setHeroMode: (mode) => set({ heroMode: mode }),
 
   set3DView: (preset) => set({ viewPreset: preset }),
+
+  setStoreMedia: (view) => set({ storeMedia: view }),
 
   setCursor: ({ x, y, isHovering, intensity }) =>
     set((state) => ({

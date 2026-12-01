@@ -43,7 +43,7 @@ export function OrchelliaSection() {
       desc: 'Orchéllia rotates the 3D habotai silk to reveal delicate edge seams and hem details.',
       action: () => {
         setActiveGuideStep(0);
-        selectScarf('solstice');
+        selectScarf('florave');
         set3DView('drape_detail');
         setHeroMode('canvas');
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -52,10 +52,10 @@ export function OrchelliaSection() {
     },
     {
       title: '2. Botanical Colorway Switch',
-      desc: 'Orchéllia swaps the active atelier batch to Indigo Flora fermented in bacterial vats.',
+      desc: 'Orchéllia swaps the active atelier batch to Floriellé dyed in naturally reduced indigo.',
       action: () => {
         setActiveGuideStep(1);
-        selectScarf('indigo-flora');
+        selectScarf('florielle');
         set3DView('front');
         setHeroMode('canvas');
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -68,15 +68,15 @@ export function OrchelliaSection() {
         setActiveGuideStep(2);
         const el = document.getElementById('craft');
         if (el) el.scrollIntoView({ behavior: 'smooth' });
-        highlightUI('craft', 'Fallen oak galls gathered beneath centenarian oak groves.');
+        highlightUI('craft', 'Craft Lab 2.5× Macro Loupe across all 4 launch botanical scarves.');
       },
     },
     {
       title: '4. Atelier Bag Addition',
-      desc: 'Orchéllia adds Fern Whisper to your simulated shopping bag and opens the drawer.',
+      desc: 'Orchéllia adds Sylvéa to your simulated shopping bag and opens the drawer.',
       action: () => {
         setActiveGuideStep(3);
-        addToBag('fern-whisper', 1);
+        addToBag('sylvea', 1);
       },
     },
   ];

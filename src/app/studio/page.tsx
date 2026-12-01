@@ -10,7 +10,6 @@ import { CollectionSpotlight } from '@/components/collection/CollectionSpotlight
 import { FeatureQuickNav } from '@/components/navigation/FeatureQuickNav';
 import { CraftLab } from '@/components/craft/CraftLab';
 import { LookbookGrid } from '@/components/lookbook/LookbookGrid';
-import { OrchelliaPet } from '@/components/orchellia/OrchelliaPet';
 import { SlideOverBag } from '@/components/cart/SlideOverBag';
 
 export default function StudioPage() {
@@ -40,10 +39,7 @@ export default function StudioPage() {
       {/* 7. Editorial Lookbook ("Styled in Nature" Masonry Grid + Interactive Radar Pins) */}
       <LookbookGrid />
 
-      {/* 8. Living Orchid Pet Companion & ChatGPT-Style Dock Pill */}
-      <OrchelliaPet />
-
-      {/* 9. Slide-Over Shopping Bag Drawer + Digital Eco-Passport COA */}
+      {/* 8. Slide-Over Shopping Bag Drawer + Digital Eco-Passport COA */}
       <SlideOverBag />
 
       {/* 10. Editorial Botanical Footer */}

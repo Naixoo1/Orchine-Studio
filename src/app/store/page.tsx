@@ -26,13 +26,14 @@ function StoreContent() {
   const setHeroMode = useStudioStore((state) => state.setHeroMode);
   const set3DView = useStudioStore((state) => state.set3DView);
   const viewPreset = useStudioStore((state) => state.viewPreset);
+  const activeMedia = useStudioStore((state) => state.storeMedia);
+  const setActiveMedia = useStudioStore((state) => state.setStoreMedia);
   const addToBag = useStudioStore((state) => state.addToBag);
   const openBag = useStudioStore((state) => state.openBag);
   const cart = useStudioStore((state) => state.cart);
 
   const [quantity, setQuantity] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
-  const [activeMedia, setActiveMedia] = useState<'3d' | 0 | 1 | 2>('3d');
 
   // Initialize canvas mode and honor ?scarf= query param on mount
   useEffect(() => {
@@ -309,9 +310,10 @@ function StoreContent() {
               {activeScarf.botanicals.map((bot) => (
                 <span
                   key={bot.name}
-                  className="bg-[#242428] text-neutral-300 px-2.5 py-1 rounded-md text-[10px] font-mono border border-neutral-700"
+                  title={bot.hueContribution}
+                  className="bg-[#242428] text-neutral-200 px-2.5 py-1 rounded-md text-[10px] font-mono border border-neutral-700"
                 >
-                  {bot.name} ({bot.mordant})
+                  {bot.name}
                 </span>
               ))}
             </div>
