@@ -16,10 +16,10 @@ function buildStudioSystemPrompt(currentRoute?: string, activeScarfId?: string):
     const botanicalList = scarf.botanicals
       .map((b) => `${b.name} (${b.shortNote || b.hueContribution})`)
       .join('; ');
-    return `${idx + 1}. ${scarf.name} (id: "${scarf.id}", ${scarf.season}, #${scarf.currentEdition}/${scarf.editionLimit}) — $${scarf.price} USD.
+    return `${idx + 1}. ${scarf.name} (id: "${scarf.id}") — $${scarf.price} USD.
    - Philosophy: ${scarf.philosophy}
    - Botanical Components (${scarf.botanicals.length}): ${botanicalList}.
-   - Specs: ${scarf.weave}; ${scarf.dimensions}; ${scarf.dyeProcess}; provenance: ${scarf.harvestNotes}.`;
+   - Details: ${scarf.material}; ${scarf.weave}; ${scarf.dyeProcess}.`;
   }).join('\n');
 
   const teamBlock = TEAM_MEMBERS.map(
@@ -382,7 +382,7 @@ function generateCuratedFallback(
     toolCalls.push({ name: 'set_store_media', arguments: { view: '3d' } });
     toolCalls.push({ name: 'set_3d_view', arguments: { preset: 'front' } });
     return {
-      message: `Opening Floravé (${s.season} #${s.currentEdition}/${s.editionLimit}, $${s.price} USD) inside the 3D Store now. "${s.philosophy}" Created from ${s.botanicals.length} botanicals: ${names}.`,
+      message: `Opening Floravé ($${s.price} USD) inside the 3D Store now. "${s.philosophy}" Created from ${s.botanicals.length} botanicals: ${names}.`,
       toolCalls,
     };
   }
@@ -403,7 +403,7 @@ function generateCuratedFallback(
     toolCalls.push({ name: 'set_store_media', arguments: { view: '3d' } });
     toolCalls.push({ name: 'set_3d_view', arguments: { preset: 'drape_detail' } });
     return {
-      message: `Opening Sylvéa (${s.season} #${s.currentEdition}/${s.editionLimit}, $${s.price} USD) inside the 3D Store and focusing on its drape detail. "${s.philosophy}" Botanical components: ${names}.`,
+      message: `Opening Sylvéa ($${s.price} USD) inside the 3D Store and focusing on its drape detail. "${s.philosophy}" Botanical components: ${names}.`,
       toolCalls,
     };
   }
@@ -419,7 +419,7 @@ function generateCuratedFallback(
     toolCalls.push({ name: 'set_store_media', arguments: { view: '3d' } });
     toolCalls.push({ name: 'set_3d_view', arguments: { preset: 'front' } });
     return {
-      message: `Switching to Floriellé (${s.season} #${s.currentEdition}/${s.editionLimit}, $${s.price} USD) in our 3D Store. "${s.philosophy}" Crafted on 14-momme silk with ${names}.`,
+      message: `Switching to Floriellé ($${s.price} USD) in our 3D Store. "${s.philosophy}" Crafted with ${names}.`,
       toolCalls,
     };
   }
@@ -438,7 +438,7 @@ function generateCuratedFallback(
     toolCalls.push({ name: 'set_store_media', arguments: { view: '3d' } });
     toolCalls.push({ name: 'set_3d_view', arguments: { preset: 'front' } });
     return {
-      message: `Introducing Naturéa (${s.season} #${s.currentEdition}/${s.editionLimit}, $${s.price} USD) in 3D. "${s.philosophy}" Formulated with ${names}.`,
+      message: `Introducing Naturéa ($${s.price} USD) in 3D. "${s.philosophy}" Formulated with ${names}.`,
       toolCalls,
     };
   }

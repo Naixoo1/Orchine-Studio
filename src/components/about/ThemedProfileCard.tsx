@@ -330,197 +330,101 @@ export function ThemedProfileCard({ member, isFocused, onHover }: ThemedProfileC
     <div
       onMouseEnter={() => onHover?.(member.themeSlug)}
       onMouseLeave={() => onHover?.(null)}
-      className={`w-full rounded-[2.5rem] glass-panel bg-gradient-to-b ${theme.cardBgGradient} border ${theme.borderClass} ${theme.borderHoverClass} p-6 sm:p-7 shadow-2xl relative overflow-hidden group transition-all duration-500 flex flex-col items-center text-center ${
-        isFocused ? 'ring-2 ring-white/60 scale-[1.02]' : ''
+      className={`w-full rounded-2xl bg-[#18181A] border p-6 sm:p-7 relative overflow-hidden group transition-colors flex flex-col items-start text-left ${
+        isFocused ? 'border-white' : 'border-neutral-800 hover:border-neutral-600'
       }`}
-      style={{
-        boxShadow: isFocused ? `0 0 45px ${theme.glowRgba}` : undefined,
-      }}
     >
-      {/* Ambient Top Light Beam */}
-      <div
-        className="absolute -top-14 left-1/2 -translate-x-1/2 w-48 h-28 rounded-full blur-2xl pointer-events-none opacity-40 group-hover:opacity-80 transition-opacity duration-500"
-        style={{ backgroundColor: theme.primaryHex }}
-      />
-
-      {/* Top Header Row: Plate Specimen & Botanical Tag */}
-      <div className="w-full flex items-center justify-between border-b border-white/10 pb-3 mb-4 relative z-10">
-        <div className="flex items-center space-x-2">
-          <span
-            className="text-[10px] font-mono tracking-widest uppercase font-bold"
-            style={{ color: theme.primaryHex }}
-          >
-            {member.specimenNo}
-          </span>
-          <span className="text-[10px] text-white/30">•</span>
-          <span className="text-[10px] font-mono tracking-wider text-brand-sand/70 uppercase">
-            {theme.title}
-          </span>
-        </div>
-
-        <div className={`inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full ${theme.tagBgClass} border border-white/10`}>
-          <ElementIcon slug={member.themeSlug} />
-          <span className={`text-[10px] font-mono tracking-wide ${theme.tagTextClass}`}>
-            {theme.botanicalTitle}
-          </span>
-        </div>
+      {/* Top Header Row: Creator Name + Role */}
+      <div className="w-full flex items-center justify-between border-b border-neutral-800 pb-3 mb-4">
+        <span className="text-xs text-neutral-400">
+          Absen {member.studentNo}
+        </span>
+        <span className="text-xs text-neutral-300 font-medium">
+          {member.classRole}
+        </span>
       </div>
 
-      {/* 
-        DOMINANT VISUAL STAGE: INTACT PLANTATION ACCESSORIES COMPONENT AROUND PROFILE
-        The plantation accessories (indigo sprigs, eucalyptus discs, sword fern fronds, oak galls)
-        are built as an intact physical framing component embracing the circular profile.
-      */}
+      {/* Portrait & Specimen Row */}
       <div
         onClick={() => setViewMode(viewMode === 'avatar' ? 'specimen' : 'avatar')}
-        className="relative w-44 h-44 sm:w-52 sm:h-52 my-3 rounded-full flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform duration-500 z-10 cursor-pointer"
-        title="Click to toggle between Profile Portrait and Botanical Macro Specimen"
+        className="flex items-center space-x-4 mb-4 cursor-pointer"
+        title="Click to toggle between Portrait and Botanical Specimen"
       >
-        {/* Intact Bespoke Plantation Accessories Component Around the Profile */}
-        <PlantationAccessoriesFrame
-          slug={member.themeSlug}
-          primaryHex={theme.primaryHex}
-          accentHex={theme.accentHex}
-        />
-
-        {/* Ambient Back Glow */}
-        <div
-          className="absolute inset-2 rounded-full opacity-60 blur-md group-hover:opacity-100 transition-opacity"
-          style={{ background: `linear-gradient(135deg, ${theme.primaryHex}, ${theme.accentHex})` }}
-        />
-
-        {/* Central Portrait & Specimen Frame */}
-        <div
-          className={`relative w-36 h-36 sm:w-44 sm:h-44 rounded-full overflow-hidden bg-[#160E2A] border-2 border-white/30 shadow-2xl flex items-center justify-center z-10 ${
-            viewMode === 'avatar' && !isPortraitPhoto ? 'p-2' : ''
-          }`}
-        >
+        <div className="relative w-20 h-20 rounded-xl overflow-hidden bg-[#101012] border border-neutral-700 flex items-center justify-center flex-shrink-0">
           {viewMode === 'avatar' ? (
             isPortraitPhoto ? (
               <Image
                 src={member.image}
                 alt={member.name}
                 fill
-                sizes="(max-width: 640px) 384px, 512px"
+                sizes="160px"
                 quality={95}
                 unoptimized
                 priority
-                className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
+                className="object-cover object-center"
               />
             ) : (
               <Image
                 src={member.image}
                 alt={member.name}
                 fill
-                sizes="(max-width: 640px) 160px, 176px"
+                sizes="160px"
                 priority
-                className="object-contain p-4 w-full h-full drop-shadow-[0_0_15px_rgba(236,72,153,0.35)] transition-transform duration-300 group-hover:scale-105"
+                className="object-contain p-2 w-full h-full"
               />
             )
           ) : (
-            <div className="relative w-full h-full rounded-full overflow-hidden animate-in fade-in duration-300">
-              <Image
-                src={theme.botanicalImage}
-                alt={theme.scientificName}
-                fill
-                sizes="(max-width: 640px) 160px, 176px"
-                className="object-cover w-full h-full scale-105 filter brightness-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20" />
-              <div className="absolute bottom-2.5 inset-x-2 text-center">
-                <span className="text-[9px] font-mono tracking-widest uppercase text-white/90 bg-black/60 px-2 py-0.5 rounded-full border border-white/20">
-                  {theme.scientificName}
-                </span>
-              </div>
-            </div>
+            <Image
+              src={theme.botanicalImage}
+              alt={theme.scientificName}
+              fill
+              sizes="160px"
+              className="object-cover w-full h-full"
+            />
           )}
+        </div>
 
-          {/* Subtle Hover Lens Badge (In-situ visual cue) */}
-          <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/60 border border-white/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none shadow-md">
-            <Maximize2 className="w-3 h-3 text-white" />
+        <div className="min-w-0">
+          <h3 className="font-serif text-xl text-white font-medium leading-tight">
+            {member.name}
+          </h3>
+          <p className="text-xs font-serif italic text-neutral-400 mt-1">
+            {theme.scientificName}
+          </p>
+          <div className="flex items-center space-x-1.5 mt-2">
+            {dyeSpectrum.map((color, idx) => (
+              <span
+                key={idx}
+                className="w-2.5 h-2.5 rounded-full border border-neutral-700"
+                style={{ backgroundColor: color }}
+                title={`Botanical Pigment ${idx + 1}`}
+              />
+            ))}
           </div>
         </div>
       </div>
 
-      {/* 
-        VISUAL DYE SPECTRUM ACCENT RIBBON
-      */}
-      <div className="flex items-center space-x-1.5 my-1.5 z-10">
-        {dyeSpectrum.map((color, idx) => (
-          <span
-            key={idx}
-            className="w-2.5 h-2.5 rounded-full border border-white/25 shadow-sm"
-            style={{ backgroundColor: color }}
-            title={`Natural Eco-Print Pigment Tone ${idx + 1}`}
-          />
-        ))}
-      </div>
-
-      {/* 
-        CLEAN EDITORIAL PROFILE CONTENT (Inspired by About Us Profile .png)
-      */}
-      <div className="w-full flex flex-col items-center mt-2 space-y-2 z-10">
-        {/* Name: Editorial Serif */}
-        <h3
-          className="font-serif text-xl sm:text-2xl text-white tracking-luxury font-medium transition-colors duration-300 drop-shadow-sm px-2"
-          style={{ color: isFocused ? theme.primaryHex : undefined }}
+      {/* Bottom Contact Links */}
+      <div className="w-full pt-3 border-t border-neutral-800 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+        <a
+          href={member.instagramUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center space-x-2 p-2 rounded-lg bg-[#121214] hover:bg-[#222226] border border-neutral-800 text-neutral-300 hover:text-white transition-colors"
+          title={`Open ${member.instagram} on Instagram`}
         >
-          {member.name}
-        </h3>
+          <Instagram className="w-3.5 h-3.5 text-neutral-400 flex-shrink-0" />
+          <span className="truncate">{member.instagram}</span>
+        </a>
 
-        {/* Role Pill with Craft Icon (Exact style from reference/About Us Profile .png) */}
-        <div
-          className="inline-flex items-center space-x-1.5 px-3.5 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-mono font-medium tracking-wide shadow-sm"
-          style={{ color: theme.primaryHex }}
+        <a
+          href={`tel:${member.phone.replace(/[^0-9+]/g, '')}`}
+          className="flex items-center space-x-2 p-2 rounded-lg bg-[#121214] hover:bg-[#222226] border border-neutral-800 text-neutral-300 hover:text-white transition-colors"
+          title={`Call ${member.phone}`}
         >
-          <CraftIcon name={theme.craftIconName} className="w-3.5 h-3.5" />
-          <span>{member.classRole}</span>
-        </div>
-
-        {/* Class Grade & Student Attendance Number Pill */}
-        <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] font-mono tracking-widest text-brand-sand/80 uppercase">
-          <span>Class {member.classGrade}</span>
-          <span>•</span>
-          <span>Absen {member.studentNo}</span>
-        </div>
-
-        {/* Botanical Latin Classification (Subtle 1-line detail) */}
-        <p className="text-xs font-serif italic text-brand-sand/80 pt-0.5">
-          {theme.scientificName} <span className="text-[10px] font-mono not-italic text-brand-sand/50">({theme.plantFamily})</span>
-        </p>
-
-        {/* Personal Craft Quote */}
-        {member.quote && member.quote.trim().length > 0 ? (
-          <p className="font-serif italic text-xs text-brand-sand/90 leading-relaxed max-w-xs px-2 py-1">
-            &ldquo;{member.quote}&rdquo;
-          </p>
-        ) : null}
-
-        {/* Bottom Contact Slots: Clickable Instagram & Phone */}
-        <div className="w-full pt-3 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-          {/* Instagram Slot */}
-          <a
-            href={member.instagramUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center justify-center space-x-1.5 p-2 rounded-xl glass-pill hover:bg-white/10 text-brand-sand/85 hover:text-white transition-all group/link"
-            title={`Open ${member.instagram} on Instagram`}
-          >
-            <Instagram className="w-3.5 h-3.5 text-pink-400 flex-shrink-0" />
-            <span className="font-mono text-[11px] truncate">{member.instagram}</span>
-            <ExternalLink className="w-3 h-3 opacity-0 group-hover/link:opacity-100 transition-opacity ml-1" />
-          </a>
-
-          {/* Phone Slot */}
-          <a
-            href={`tel:${member.phone.replace(/[^0-9+]/g, '')}`}
-            className="flex items-center justify-center space-x-1.5 p-2 rounded-xl glass-pill hover:bg-white/10 text-brand-sand/85 hover:text-white transition-all group/phone"
-            title={`Call ${member.phone}`}
-          >
-            <Phone className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
-            <span className="font-mono text-[11px] truncate">{member.phone}</span>
-          </a>
-        </div>
+          <Phone className="w-3.5 h-3.5 text-neutral-400 flex-shrink-0" />
+          <span className="truncate">{member.phone}</span>
+        </a>
       </div>
     </div>
   );

@@ -4,6 +4,13 @@ import React, { useState, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import { useStudioStore } from '@/store/useStudioStore';
 import { SCARF_LIST } from '@/data/scarves';
+import { motion, AnimatePresence } from 'framer-motion';
+import { AtelierSection } from '@/components/motion/MotionPrimitives';
+import {
+  ITEM_FOLLOW_THROUGH_VARIANTS,
+  SPRING_SNAPPY,
+  SPRING_SILK_BOUNCE,
+} from '@/lib/motion';
 
 export function CraftLab() {
   const activeScarf = useStudioStore((state) => state.activeScarf);
@@ -29,19 +36,19 @@ export function CraftLab() {
   }, []);
 
   return (
-    <section id="craft" className="relative w-full max-w-7xl mx-auto px-6 md:px-12 py-16 z-20">
-      {/* Minimalist Section Header */}
-      <div className="text-center max-w-3xl mx-auto mb-12">
+    <AtelierSection id="craft" className="relative w-full max-w-7xl mx-auto px-6 md:px-12 py-16 z-20">
+      {/* Left-Aligned Section Header */}
+      <motion.div variants={ITEM_FOLLOW_THROUGH_VARIANTS} className="text-left border-b border-neutral-800 pb-5 mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <h2 className="text-3xl md:text-4xl font-serif text-white tracking-tight">
           Craft Lab & Natural Formulation
         </h2>
-        <p className="mt-2 text-xs md:text-sm text-neutral-400 font-light leading-relaxed">
-          Eksplorasi serat sutra organik habotai dan formulasi pigmen botani alami pada 4 koleksi utama Orchiné Studio.
+        <p className="text-xs md:text-sm text-neutral-400 max-w-md font-light leading-relaxed">
+          Eksplorasi serat kain dan formulasi pigmen botani alami pada koleksi utama Orchiné Studio.
         </p>
-      </div>
+      </motion.div>
 
       {/* Innovation Split View - Minimalist Nike Box Architecture */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <motion.div variants={ITEM_FOLLOW_THROUGH_VARIANTS} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Interactive Macro Loupe Inspector in Neutral Card */}
         <div className="lg:col-span-5 flex flex-col items-center">
           <div
@@ -60,44 +67,53 @@ export function CraftLab() {
             />
             <div className="absolute inset-0 ring-1 ring-inset ring-white/10 pointer-events-none" />
 
-            {/* Floating Magnification Loupe Lens */}
-            {loupePos.isHovering && (
-              <div
-                className="absolute pointer-events-none w-36 h-36 rounded-full border-2 border-white shadow-2xl overflow-hidden transition-opacity duration-150"
-                style={{
-                  left: `${loupePos.x}%`,
-                  top: `${loupePos.y}%`,
-                  transform: 'translate(-50%, -50%)',
-                  boxShadow: '0 0 25px rgba(255, 255, 255, 0.25), inset 0 0 15px rgba(0,0,0,0.8)',
-                }}
-              >
-                {/* Magnified Image Container */}
-                <div
-                  className="w-[250%] h-[250%] absolute rounded-full"
+            {/* Floating Magnification Loupe Lens (1. Squash & stretch + 10. Exaggerated feedback) */}
+            <AnimatePresence>
+              {loupePos.isHovering && (
+                <motion.div
+                  initial={{ scale: 0.7, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.75, opacity: 0 }}
+                  transition={SPRING_SILK_BOUNCE}
+                  className="absolute pointer-events-none w-36 h-36 rounded-full border-2 border-white shadow-2xl overflow-hidden"
                   style={{
-                    left: `${-loupePos.x * 2.5 + 50}%`,
-                    top: `${-loupePos.y * 2.5 + 50}%`,
+                    left: `${loupePos.x}%`,
+                    top: `${loupePos.y}%`,
+                    transform: 'translate(-50%, -50%)',
+                    boxShadow: '0 0 25px rgba(255, 255, 255, 0.25), inset 0 0 15px rgba(0,0,0,0.8)',
                   }}
                 >
-                  <Image
-                    src={loupePhoto}
-                    alt={`${activeScarf.name} magnified`}
-                    fill
-                    sizes="900px"
-                    className="object-cover object-top"
-                  />
-                </div>
-              </div>
-            )}
+                  {/* Magnified Image Container */}
+                  <div
+                    className="w-[250%] h-[250%] absolute rounded-full"
+                    style={{
+                      left: `${-loupePos.x * 2.5 + 50}%`,
+                      top: `${-loupePos.y * 2.5 + 50}%`,
+                    }}
+                  >
+                    <Image
+                      src={loupePhoto}
+                      alt={`${activeScarf.name} magnified`}
+                      fill
+                      sizes="900px"
+                      className="object-cover object-top"
+                    />
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
-          {/* Nike-Style Version Selector Strip for Macro Inspection */}
+          {/* Nike-Style Version Selector Strip for Macro Inspection (14. Bigger hit area >= 44px) */}
           <div className="mt-3 flex items-center space-x-2">
             {activeScarf.lookbookImages.slice(0, 3).map((imgUrl, vIdx) => (
-              <button
+              <motion.button
                 key={imgUrl}
                 onClick={() => setLoupeImageIdx(vIdx)}
-                className={`relative w-12 h-14 rounded-lg overflow-hidden border transition-all cursor-pointer bg-[#141416] ${
+                whileHover={{ scale: 1.06, y: -1 }}
+                whileTap={{ scale: 0.92 }}
+                transition={SPRING_SNAPPY}
+                className={`relative w-12 h-14 min-w-[44px] min-h-[44px] rounded-lg overflow-hidden border transition-colors cursor-pointer bg-[#141416] ${
                   loupeImageIdx === vIdx
                     ? 'border-white ring-1 ring-white/30'
                     : 'border-neutral-800 opacity-65 hover:opacity-100 hover:border-neutral-600'
@@ -111,22 +127,25 @@ export function CraftLab() {
                   sizes="60px"
                   className="object-cover object-top"
                 />
-              </button>
+              </motion.button>
             ))}
           </div>
         </div>
 
-        {/* Right Column: 4 Clean Minimalist Dark Cards */}
+        {/* Right Column: 4 Clean Minimalist Dark Cards (9. Snappy timing + 1. Squash & stretch) */}
         <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
           {SCARF_LIST.map((item, idx) => {
             const isSelected = item.id === activeScarf.id;
             return (
-              <div
+              <motion.div
                 key={item.id}
                 onClick={() => selectScarf(item.id)}
+                whileHover={{ y: -3, scale: 1.01 }}
+                whileTap={{ scaleX: 1.02, scaleY: 0.97 }}
+                transition={SPRING_SNAPPY}
                 className={`p-4 rounded-xl transition-colors cursor-pointer flex flex-col justify-between bg-[#181818] border ${
                   isSelected
-                    ? 'border-white bg-[#202020] ring-1 ring-white/20'
+                    ? 'border-white bg-[#202020] ring-1 ring-white/20 shadow-[0_8px_28px_rgba(187,154,239,0.1)]'
                     : 'border-neutral-800 hover:border-neutral-600'
                 }`}
               >
@@ -143,8 +162,8 @@ export function CraftLab() {
                       />
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase font-mono tracking-wider text-neutral-400 block">
-                        Model 0{idx + 1}
+                      <span className="text-xs text-neutral-400 block">
+                        Scarf 0{idx + 1}
                       </span>
                       <h3 className="text-base font-medium text-white leading-tight">
                         {item.name}
@@ -153,28 +172,28 @@ export function CraftLab() {
                   </div>
 
                   {/* Subtitle */}
-                  <span className="text-[11px] text-neutral-400 font-mono block mb-2">
+                  <span className="text-xs text-neutral-400 block mb-2">
                     {item.subtitle}
                   </span>
 
-                  {/* Brief, Justified Philosophical Description */}
-                  <p className="text-xs text-neutral-300 font-normal leading-relaxed text-justify">
+                  {/* Brief Philosophical Description */}
+                  <p className="text-xs text-neutral-300 font-normal leading-relaxed">
                     {item.philosophy}
                   </p>
                 </div>
 
                 {/* Footer Tag */}
-                <div className="mt-3.5 pt-2.5 border-t border-neutral-800 flex items-center justify-between text-[10px] font-mono">
-                  <span className="text-neutral-500">{item.dimensions}</span>
-                  <span className={`uppercase tracking-wider ${isSelected ? 'text-white font-semibold' : 'text-neutral-500'}`}>
-                    {isSelected ? 'Aktif di Loupe' : 'Pilih Model'}
+                <div className="mt-3.5 pt-2.5 border-t border-neutral-800 flex items-center justify-between text-xs">
+                  <span className="text-neutral-500">{item.weave}</span>
+                  <span className={`${isSelected ? 'text-white font-semibold' : 'text-neutral-400'}`}>
+                    {isSelected ? 'Selected' : 'Inspect'}
                   </span>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
         </div>
-      </div>
-    </section>
+      </motion.div>
+    </AtelierSection>
   );
 }

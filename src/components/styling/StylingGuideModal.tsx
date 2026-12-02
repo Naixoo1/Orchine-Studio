@@ -25,8 +25,8 @@ const STYLING_METHODS: StylingMethod[] = [
       'Cross one end over the other and pull through the collar loop.',
       'Gently adjust the loose botanical leaf print so the Eucalyptus halos rest flush against the neck.',
     ],
-    illustrationGradient: 'from-[#582E8B]/40 via-[#221D63] to-[#1A164E]',
-    accentColor: '#BB9AEF',
+    illustrationGradient: 'from-[#242428] via-[#1A1A1D] to-[#121214]',
+    accentColor: '#E6DFD3',
   },
   {
     id: 'draped-shawl',
@@ -77,36 +77,36 @@ export function StylingGuideModal({ isOpen, onClose }: StylingGuideModalProps) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="glass-panel max-w-2xl w-full rounded-3xl border border-white/10 shadow-2xl overflow-hidden relative cursor-default animate-in fade-in zoom-in-95 duration-200"
+        className="bg-[#18181A] max-w-2xl w-full rounded-2xl border border-neutral-800 shadow-2xl overflow-hidden relative cursor-default"
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-white/10">
+        <div className="flex items-center justify-between p-6 border-b border-neutral-800">
           <div className="flex items-center space-x-2">
-            <Scissors className="w-4 h-4 text-botanical-marigold" />
-            <span className="font-serif text-lg tracking-luxury uppercase text-brand-ecru">
+            <Scissors className="w-4 h-4 text-neutral-300" />
+            <span className="font-serif text-lg text-white">
               Draping & Styling Guide
             </span>
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-full text-brand-sand/50 hover:text-brand-ecru transition-colors"
+            className="p-1.5 rounded-lg text-neutral-400 hover:text-white transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Method Switcher Tabs */}
-        <div className="flex border-b border-white/10 bg-white/[0.02] overflow-x-auto">
+        <div className="flex border-b border-neutral-800 bg-[#141416] overflow-x-auto">
           {STYLING_METHODS.map((method, idx) => {
             const isActive = activeTab === idx;
             return (
               <button
                 key={method.id}
                 onClick={() => setActiveTab(idx)}
-                className={`flex-1 min-w-[160px] py-3.5 px-4 text-xs font-serif uppercase tracking-wider text-center transition-all ${
+                className={`flex-1 min-w-[160px] py-3.5 px-4 text-xs font-sans text-left transition-colors ${
                   isActive
-                    ? 'border-b-2 border-botanical-marigold text-brand-ecru bg-white/5 font-medium'
-                    : 'text-brand-sand/60 hover:text-brand-ecru hover:bg-white/[0.03]'
+                    ? 'border-b-2 border-white text-white bg-[#1D1D21] font-semibold'
+                    : 'text-neutral-400 hover:text-white'
                 }`}
               >
                 {method.name}

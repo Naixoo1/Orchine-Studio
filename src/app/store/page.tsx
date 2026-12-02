@@ -178,14 +178,8 @@ function StoreContent() {
                     <ScarfCanvas />
                   </div>
 
-                  {/* Instruction Overlay Pill */}
-                  <div className="absolute top-4 left-4 z-10 bg-black/70 backdrop-blur-md px-3 py-1.5 rounded-full border border-neutral-700 flex items-center space-x-2 text-[10px] font-mono text-neutral-300 pointer-events-none">
-                    <Sparkles className="w-3 h-3 text-white" />
-                    <span>GPU Wave Physics & Touch Ripples</span>
-                  </div>
-
                   {/* 3D View Presets Toolbar */}
-                  <div className="absolute bottom-4 inset-x-4 z-10 flex items-center justify-center space-x-2 overflow-x-auto p-1.5 rounded-full bg-black/75 backdrop-blur-md border border-neutral-700">
+                  <div className="absolute bottom-4 inset-x-4 z-10 flex items-center justify-center space-x-2 overflow-x-auto p-1.5 rounded-lg bg-black/75 backdrop-blur-md border border-neutral-700">
                     {viewPresets.map(({ label, preset }) => {
                       const isActive = viewPreset === preset;
                       return (
@@ -223,10 +217,10 @@ function StoreContent() {
             </div>
           </div>
 
-          <p className="mt-3 text-[11px] font-mono text-neutral-500 text-center">
+          <p className="mt-3 text-xs text-neutral-400 text-left">
             {activeMedia === '3d'
-              ? 'Drag to rotate • Move cursor across silk to generate compound waves'
-              : 'Select 3D or gallery thumbnails on the left to inspect drape and finish'}
+              ? 'Drag to rotate or move cursor across the cloth.'
+              : 'Select 3D or gallery views to inspect the garment.'}
           </p>
         </div>
 
@@ -234,32 +228,23 @@ function StoreContent() {
         <div className="lg:col-span-5 flex flex-col justify-between space-y-6 bg-[#18181C] p-6 sm:p-7 rounded-2xl border border-neutral-800 shadow-xl">
           {/* Header Info */}
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] uppercase font-mono tracking-wider text-neutral-400">
-                {activeScarf.season} • {activeScarf.material}
-              </span>
-              <span className="text-xs font-mono text-neutral-400 bg-neutral-800/80 px-2 py-0.5 rounded">
-                #{activeScarf.currentEdition}/{activeScarf.editionLimit} Pieces
-              </span>
-            </div>
-
             <h1 className="text-3xl sm:text-4xl font-serif text-white font-medium mb-1">
               {activeScarf.name}
             </h1>
-            <p className="text-xs text-neutral-400 font-mono mb-3">
-              {activeScarf.subtitle}
+            <p className="text-xs text-neutral-400 mb-3">
+              {activeScarf.subtitle} · {activeScarf.material}
             </p>
 
             <span className="text-2xl font-sans font-semibold text-white block mb-4">
-              ${activeScarf.price} <span className="text-xs font-mono text-neutral-500 font-normal">USD</span>
+              ${activeScarf.price} <span className="text-xs text-neutral-400 font-normal">USD</span>
             </span>
 
-            {/* Indonesian Design Philosophy from 4ModuleDesignandName.jpeg */}
+            {/* Indonesian Design Philosophy */}
             <div className="p-3.5 rounded-xl bg-[#202024] border border-neutral-800 mb-5">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-400 block mb-1">
+              <span className="text-xs font-medium text-neutral-300 block mb-1">
                 Filosofi Desain
               </span>
-              <p className="text-xs text-neutral-200 leading-relaxed text-justify">
+              <p className="text-xs text-neutral-200 leading-relaxed">
                 {activeScarf.philosophy}
               </p>
             </div>

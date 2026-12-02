@@ -20,37 +20,36 @@ export default function AboutUsPage() {
   const rightProfiles = [TEAM_MEMBERS[2], TEAM_MEMBERS[3]]; // Fern, Oak
 
   return (
-    <main className="min-h-dvh w-full flex flex-col justify-between bg-gradient-to-b from-[#181232] via-[#221D63] to-[#120D22] text-[#FFF2B1] select-none relative overflow-x-hidden">
+    <main className="min-h-dvh w-full flex flex-col justify-between bg-[#121214] text-[#F5F3EF] select-none relative overflow-x-hidden">
       {/* 1. Atelier Top Header (Synchronized across all pages) */}
       <StudioHeader variant="solid" />
 
-      {/* 2. Living Botanical Eco-Print Atmosphere (Spores, Pollen, Leaf Veins & Elemental Ambient Glows) */}
+      {/* 2. Neutral Backdrop */}
       <BotanicalAtmosphere activeTheme={activeTheme} />
 
       {/* 3. Main Page Content Container */}
       <div className="flex-1 max-w-7xl mx-auto px-4 sm:px-8 py-6 sm:py-10 w-full relative z-10">
         
         {/* Navigation Breadcrumb / Return Trigger */}
-        <div className="flex items-center justify-between mb-8 sm:mb-10 border-b border-white/10 pb-4">
+        <div className="flex items-center justify-between mb-8 sm:mb-10 border-b border-neutral-800 pb-4">
           <button
             onClick={() => router.back()}
-            className="flex items-center space-x-2 text-xs font-mono tracking-widest uppercase text-brand-sand/70 hover:text-botanical-marigold transition-colors cursor-pointer group"
+            className="flex items-center space-x-2 text-xs font-sans text-neutral-400 hover:text-white transition-colors cursor-pointer group"
           >
             <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
             <span>Return to Atelier</span>
           </button>
         </div>
 
-        {/* Page Title & Editorial Introduction */}
-        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
-          <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl text-white tracking-luxury leading-tight mb-4">
-            Imprinted by Nature,
-            <br />
-            <span className="italic font-light text-brand-sand">Engineered by Us</span>
+        {/* Left-Aligned Page Title & Editorial Introduction */}
+        <div className="text-left max-w-3xl mb-10 sm:mb-14">
+          <h1 className="font-serif text-3xl sm:text-5xl text-white leading-tight mb-3">
+            Imprinted by Nature,{' '}
+            <span className="italic font-light text-neutral-300">Engineered by Us</span>
           </h1>
 
-          <p className="text-xs sm:text-sm md:text-base text-brand-sand/85 font-serif leading-relaxed max-w-2xl mx-auto px-2">
-            Meet the four distinctive personas behind Orchiné Studio. Rooted in the living chemistry of botanical eco-print textiles, each artisan commands a natural element — synthesized into procedural WebGL physics and conversational AI.
+          <p className="text-xs sm:text-sm md:text-base text-neutral-400 font-sans leading-relaxed max-w-2xl">
+            Meet the four creators of Cohort 11.2 behind Orchiné Studio — combining natural botanical eco-printing with interactive 3D presentation and AI guidance.
           </p>
         </div>
 

@@ -1,14 +1,18 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --bg-primary: #221D63;
-    --text-primary: #FFF2B1;
-    --text-accent: #BB9AEF;
-    --text-secondary: #FFC8DD;
-    --border-subtle: rgba(187, 154, 239, 0.15);
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-serif: 'Cormorant Garamond', Georgia, serif;
+    --bg-primary: #121214;
+    --text-primary: #F5F3EF;
+    --text-accent: #D6CBB8;
+    --text-secondary: #A1A1AA;
+    --border-subtle: rgba(255, 255, 255, 0.1);
   }
 
   html {
@@ -28,8 +32,8 @@
   }
 
   ::selection {
-    background: #BB9AEF;
-    color: #221D63;
+    background: #E6DFD3;
+    color: #121214;
   }
 }
 
@@ -37,57 +41,26 @@
   .text-balance {
     text-wrap: balance;
   }
-  
+
   .glass-panel {
-    background: rgba(34, 29, 99, 0.72);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(187, 154, 239, 0.14);
-  }
-  
-  .glass-pill {
-    background: rgba(88, 46, 139, 0.28);
+    background: rgba(24, 24, 27, 0.92);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(187, 154, 239, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.1);
   }
 }
 
-@keyframes marquee {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  100% {
-    transform: translate3d(-33.333%, 0, 0);
-  }
-}
-
-.animate-marquee {
-  display: flex;
-  width: max-content;
-  will-change: transform;
-  transform: translate3d(0, 0, 0);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  perspective: 1000px;
-  animation: marquee 35s linear infinite;
-}
-
-.animate-marquee:hover {
-  animation-play-state: paused;
-}
-
-/* Custom minimal scrollbar */
+/* Custom minimal neutral scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #221D63;
+  background: #121214;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(187, 154, 239, 0.3);
+  background: rgba(255, 255, 255, 0.22);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(187, 154, 239, 0.6);
+  background: rgba(255, 255, 255, 0.4);
 }

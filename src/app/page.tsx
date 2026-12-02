@@ -1,48 +1,26 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 export default function LandingPage() {
   const router = useRouter();
+  const [isEntering, setIsEntering] = useState(false);
 
   const handleClickEnter = () => {
-    router.push('/lobby');
+    if (isEntering) return;
+    setIsEntering(true);
+    setTimeout(() => {
+      router.push('/lobby');
+    }, 180);
   };
 
   return (
-    <main className="relative min-h-dvh w-full flex flex-col justify-between bg-gradient-to-b from-[#242D49] via-[#241A3E] to-[#140E26] select-none overflow-hidden">
-      {/* 1. Multi-Accent Botanical Atmosphere (Spec 4.1 & 4.2 Non-Colliding Nike Art Direction) */}
-      <div className="absolute inset-0 pointer-events-none -z-0 overflow-hidden">
-        {/* Central Blossom Orchid (#FFC8DD) & Lavender (#BB9AEF) Halo */}
-        <div
-          className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[620px] h-[620px] rounded-full bg-gradient-to-br from-[#FFC8DD]/16 via-[#BB9AEF]/14 to-transparent blur-[140px]"
-        />
-
-        {/* Bottom-Left: Warm Peach (#FF9E69) & Warm Cream (#FFF2B1) Solar Dye Accent */}
-        <div
-          className="absolute -bottom-16 -left-16 w-[480px] h-[480px] rounded-full bg-gradient-to-tr from-[#FF9E69]/14 via-[#FFF2B1]/10 to-transparent blur-[130px]"
-        />
-
-        {/* Top-Right: Royal Orchid Violet (#582E8B) & Indigo Twilight (#373191) */}
-        <div
-          className="absolute -top-16 -right-16 w-[520px] h-[520px] rounded-full bg-gradient-to-bl from-[#582E8B]/22 via-[#373191]/18 to-transparent blur-[140px]"
-        />
-
-        {/* Center-Bottom: Slate Blue (#485C91) & Atelier Plum (#341F5F) Foundation Ground */}
-        <div
-          className="absolute bottom-10 left-1/2 -translate-x-1/2 w-[540px] h-[280px] rounded-full bg-gradient-to-r from-[#485C91]/22 via-[#341F5F]/22 to-[#485C91]/22 blur-[110px]"
-        />
-
-        {/* Edge Vignette: Deep contrast perimeter ensuring zero collision with UI controls */}
-        <div className="absolute inset-0 bg-radial-gradient from-transparent via-transparent to-black/45" />
-      </div>
-
-      {/* 2. Top Header Bar (Anchored to reference/LandingPage.png) */}
+    <main className="relative min-h-dvh w-full flex flex-col justify-between bg-[#485C91] select-none overflow-hidden">
+      {/* Top Header Bar (Anchored to reference/LandingPage.png) */}
       <header className="w-full z-20 px-6 sm:px-12 pt-6 sm:pt-8 flex items-center justify-between">
-        {/* Top-Left: Class Logo */}
         <div className="flex items-center">
           <Image
             src="/brand/class-logo.png"
@@ -54,56 +32,47 @@ export default function LandingPage() {
           />
         </div>
 
-        {/* Top-Right: 3D Store Vitrine Icon Feature & Orchid About Us Icon */}
-        <div className="flex items-center space-x-2.5 sm:space-x-3">
-          {/* 3D Store Glass Vitrine Icon Link */}
+        <div className="flex items-center space-x-3">
           <Link
             href="/store"
-            className="p-1 sm:p-1.5 rounded-2xl hover:bg-white/10 transition-all group focus:outline-none cursor-pointer relative flex items-center justify-center"
-            aria-label="3D Interactive Store & Procedural Silk Simulation"
-            title="3D Store • Interactive Silk Drape Model"
+            className="min-w-[44px] min-h-[44px] p-1.5 rounded-lg hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer flex items-center justify-center"
+            aria-label="3D Interactive Store"
+            title="3D Interactive Store"
           >
-            <span className="absolute inset-0 rounded-full bg-[#BB9AEF]/30 blur-md opacity-0 group-hover:opacity-100 transition-opacity" />
-            <div className="relative w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center">
+            <div className="relative w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center">
               <Image
                 src="/brand/3d-store-icon.png"
-                alt="3D Store Vitrine"
-                width={56}
-                height={56}
+                alt="3D Store"
+                width={48}
+                height={48}
                 loading="eager"
-                className="block object-contain w-full h-full transform group-hover:scale-110 transition-transform drop-shadow-md"
+                className="block object-contain w-full h-full"
               />
-              <span className="absolute -bottom-0.5 -right-0.5 px-1 py-[0.5px] rounded-[4px] bg-[#BB9AEF] text-[7.5px] font-mono font-bold text-[#140E26] shadow-md leading-none tracking-tight">
-                3D
-              </span>
             </div>
           </Link>
 
-          {/* Orchid Icon Link for Dedicated About Us Page */}
           <Link
             href="/about"
-            className="p-1 sm:p-1.5 rounded-2xl hover:bg-white/10 transition-all group focus:outline-none cursor-pointer relative flex items-center justify-center"
+            className="min-w-[44px] min-h-[44px] p-1.5 rounded-lg hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer flex items-center justify-center"
             aria-label="About Us"
-            title="About Us • The Atelier Team & Cohort 11.2"
+            title="About Us"
           >
-            <span className="absolute inset-0 rounded-full bg-pink-400/20 blur-md opacity-0 group-hover:opacity-100 transition-opacity" />
-            <div className="relative w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center">
+            <div className="relative w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center">
               <Image
                 src="/brand/orchid-flower-transparent.png"
-                alt="About Us Orchid"
-                width={64}
-                height={57}
+                alt="About Us"
+                width={56}
+                height={50}
                 loading="eager"
-                className="block object-contain w-full h-full transform group-hover:scale-110 transition-transform drop-shadow-md"
+                className="block object-contain w-full h-full"
               />
             </div>
           </Link>
         </div>
       </header>
 
-      {/* 3. Center Stage: Exact Replica of LandingPage.png with Botanical Depth */}
+      {/* Center Stage */}
       <div className="flex-1 flex flex-col items-center justify-center px-4 py-6 sm:py-10 max-h-full z-10">
-        {/* Large Centered Logo: Orchiné Studio (Padded Uncropped 950x445) */}
         <div className="relative w-full max-w-[320px] sm:max-w-[500px] md:max-w-[640px] lg:max-w-[740px] aspect-[950/445] max-h-[40svh] flex items-center justify-center mb-8 sm:mb-12">
           <Image
             src="/brand/orchine-studio-title.png"
@@ -112,22 +81,19 @@ export default function LandingPage() {
             priority
             fetchPriority="high"
             sizes="(max-width: 640px) 320px, (max-width: 768px) 500px, (max-width: 1024px) 640px, 740px"
-            className="block object-contain drop-shadow-2xl"
+            className="block object-contain"
           />
         </div>
 
-        {/* The Famous "CLICK" Pill Button with Organic Botanical Tactile Feedback */}
         <button
           onClick={handleClickEnter}
-          className="relative px-10 sm:px-14 py-3 sm:py-4 rounded-full bg-white text-[#2B3B68] font-bold text-lg sm:text-2xl tracking-wider shadow-2xl hover:scale-105 active:scale-95 hover:bg-white/95 hover:shadow-white/30 transition-all duration-300 cursor-pointer focus:outline-none font-sans group overflow-hidden"
+          disabled={isEntering}
+          className="min-w-[160px] min-h-[52px] px-10 sm:px-14 py-3.5 sm:py-4 rounded-full bg-white text-[#2B3B68] font-bold text-lg sm:text-2xl tracking-wider shadow-lg hover:bg-neutral-100 transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white font-sans"
         >
-          {/* Subtle internal sheen on hover */}
-          <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-pink-400/15 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
-          <span className="relative z-10">CLICK</span>
+          {isEntering ? 'Entering…' : 'CLICK'}
         </button>
       </div>
 
-      {/* Subtle Bottom Spacer */}
       <div className="h-6 sm:h-10 w-full" />
     </main>
   );

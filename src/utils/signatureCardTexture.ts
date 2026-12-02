@@ -177,12 +177,12 @@ export async function renderFrontCardCanvas(serialNumber: string): Promise<HTMLC
   const fontSize = Math.round(CARD_TEX_HEIGHT * 0.095);
 
   ctx.save();
-  ctx.font = `900 italic ${fontSize}px "Inter", "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif`;
+  ctx.font = `900 italic ${fontSize}px "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif`;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'alphabetic';
 
-  // Soft purple-plum drop shadow matching reference/front_sc.png
-  ctx.shadowColor = 'rgba(72, 42, 128, 0.35)';
+  // Crisp neutral drop shadow for serial legibility
+  ctx.shadowColor = 'rgba(18, 18, 20, 0.32)';
   ctx.shadowBlur = Math.round(CARD_TEX_HEIGHT * 0.018);
   ctx.shadowOffsetX = 0;
   ctx.shadowOffsetY = Math.round(CARD_TEX_HEIGHT * 0.004);

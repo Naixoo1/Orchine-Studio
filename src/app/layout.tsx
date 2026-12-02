@@ -7,11 +7,11 @@ import { OrchelliaPet } from '@/components/orchellia/OrchelliaPet';
 export const metadata: Metadata = {
   title: 'Orchiné Studio — Imprinted by Nature',
   description:
-    'Botanical eco-print silk scarves dyed with foraged eucalyptus, fern, indigo, and oak galls. An interactive atelier and AI-guided digital flagship.',
-  keywords: ['botanical eco-print', 'silk scarf', 'natural dye', 'eucalyptus dye', 'indigo', 'sustainable fashion'],
+    'Botanical eco-print scarves by Orchiné Studio. Interactive 3D textile showcase, natural pigment formulations, and guided atelier tour.',
+  keywords: ['botanical eco-print', 'scarf', 'natural dye', 'Orchiné Studio'],
   openGraph: {
     title: 'Orchiné Studio — Imprinted by Nature',
-    description: 'Botanical eco-print silk scarves. Interactive 3D atelier & conversational craft companion.',
+    description: 'Botanical eco-print scarves and interactive 3D showcase.',
     type: 'website',
   },
 };
@@ -23,7 +23,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="dark">
-      <body className="min-h-dvh bg-brand-noir text-brand-ecru antialiased selection:bg-botanical-marigold selection:text-brand-noir overflow-x-hidden">
+      <body className="min-h-dvh bg-[#121214] text-[#F5F3EF] font-sans antialiased selection:bg-[#E6DFD3] selection:text-[#121214] overflow-x-hidden">
         <SmoothScrollProvider>
           {children}
           <EcoPassportModal />

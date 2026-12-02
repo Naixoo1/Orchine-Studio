@@ -118,21 +118,21 @@ function buildWalkthroughSteps(scope: 'full' | 'collection' | 'craft'): Walkthro
     sectionId: 'collection',
     scarfId: 'florave',
     highlightId: 'collection',
-    highlightText: '4 numbered eco-print launch scarves: Floravé, Sylvéa, Floriellé, Naturéa',
+    highlightText: '4 botanical launch scarves: Floravé, Sylvéa, Floriellé, Naturéa',
     narration:
-      'First inside Launch Editions: our four silk releases — Floravé ($285), Sylvéa ($295), Floriellé ($320), and Naturéa ($310). Every piece is pressed with real botanicals in small seasonal batches.',
+      'First inside Launch Editions: our four eco-print scarves — Floravé ($285), Sylvéa ($295), Floriellé ($320), and Naturéa ($310), crafted from natural floral and leaf imprints.',
     durationMs: 6500,
   };
 
   const craftStep: WalkthroughStep = {
     id: 'studio-craft',
-    title: 'Craft Lab & 2.5× Macro Loupe',
+    title: 'Craft Lab & Macro Loupe',
     route: '/studio',
     sectionId: 'craft',
     highlightId: 'craft',
-    highlightText: '2.5x Macro Loupe & Botanical Formulation across all 4 designs',
+    highlightText: 'Macro Loupe & Botanical Formulation across all 4 designs',
     narration:
-      'Moving down to Craft Lab & Natural Formulation. Here the 2.5x Macro Loupe reveals how Bunga Telang, Bunga Kertas, Daun Pepaya, Daun Jati, and Daun Mania bond cleanly into silk fibers.',
+      'Moving down to Craft Lab & Natural Formulation. Here the Macro Loupe reveals how Bunga Telang, Bunga Kertas, Daun Pepaya, Daun Jati, and Daun Mania bond into the woven textile.',
     durationMs: 6500,
   };
 
@@ -174,7 +174,7 @@ function buildWalkthroughSteps(scope: 'full' | 'collection' | 'craft'): Walkthro
         scarfId: 'florielle',
         storeMedia: 0,
         narration:
-          'Switching to Floriellé (14-momme silk with Tapak Dara, Tecomania, Kamboja, Asoka, Kertas & Bunga Telang), shown alongside the interactive 3D stage.',
+          'Switching to Floriellé (with Tapak Dara, Tecomania, Kamboja, Asoka, Kertas & Bunga Telang), shown alongside the interactive 3D stage.',
         durationMs: 6500,
       },
     ];
@@ -769,7 +769,7 @@ export function OrchelliaPet() {
               navigateAndFocus('/studio', {
                 sectionId: 'craft',
                 highlightId: 'craft',
-                highlightText: '2.5× Macro Loupe inspection of botanical formulation',
+                highlightText: 'Macro Loupe inspection of botanical formulation',
                 zoomTarget: 'craft_loupe',
                 zoomLevel: level,
               });
@@ -1105,7 +1105,7 @@ export function OrchelliaPet() {
               handleSendMessage('Tell me about Floravé botanicals, price, and philosophy.'),
           },
           {
-            label: 'Explore Craft Lab 2.5× Loupe',
+            label: 'Explore Craft Lab Loupe',
             action: () => handleSendMessage('Take me to the Craft Lab macro loupe.'),
           }
         );
@@ -1185,14 +1185,14 @@ export function OrchelliaPet() {
 
   return (
     <>
-      {/* 🌿 Floating Contextual Selection Blossom Pill */}
+      {/* Contextual Selection Pill */}
       {selectionPill && (
         <div
           style={{
             left: `${selectionPill.x}px`,
             top: `${selectionPill.y}px`,
           }}
-          className="orchellia-selection-pill fixed -translate-x-1/2 -translate-y-full z-50 animate-in zoom-in-95 fade-in duration-150 pointer-events-auto"
+          className="orchellia-selection-pill fixed -translate-x-1/2 -translate-y-full z-50 pointer-events-auto"
         >
           <button
             onClick={() => {
@@ -1201,30 +1201,30 @@ export function OrchelliaPet() {
               setIsChatOpen(true);
               handleSendMessage(query);
             }}
-            className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-[#1C1438] text-white border border-botanical-marigold/60 shadow-2xl hover:border-botanical-marigold hover:scale-105 transition-all text-xs font-medium cursor-pointer"
+            className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg bg-[#18181A] text-white border border-neutral-600 shadow-xl hover:border-white transition-colors text-xs font-medium cursor-pointer"
           >
-            <Leaf className="w-3.5 h-3.5 text-botanical-marigold animate-pulse" />
+            <Leaf className="w-3.5 h-3.5 text-neutral-300" />
             <span>Ask Orchéllia</span>
           </button>
-          <div className="w-2.5 h-2.5 bg-[#1C1438] border-r border-b border-botanical-marigold/60 rotate-45 mx-auto -mt-1.5" />
+          <div className="w-2.5 h-2.5 bg-[#18181A] border-r border-b border-neutral-600 rotate-45 mx-auto -mt-1.5" />
         </div>
       )}
 
-      {/* Zoom Reset HUD Pill when magnified */}
+      {/* Zoom Reset HUD */}
       {zoomState.isZoomed && (
-        <div className="fixed top-20 right-6 z-50 animate-in fade-in slide-in-from-top-3 duration-300">
+        <div className="fixed top-20 right-6 z-50">
           <button
             onClick={() => {
               resetZoom();
               returnToDock();
             }}
-            className="flex items-center space-x-2 px-3.5 py-1.5 rounded-full glass-panel border border-botanical-marigold/60 bg-brand-noir/90 text-brand-ecru shadow-xl hover:border-botanical-marigold transition-all group cursor-pointer"
+            className="flex items-center space-x-2 px-3.5 py-1.5 rounded-lg border border-neutral-700 bg-[#18181A] text-white shadow-xl hover:border-neutral-500 transition-colors cursor-pointer"
           >
-            <ZoomOut className="w-3.5 h-3.5 text-botanical-marigold group-hover:scale-110 transition-transform" />
-            <span className="text-[11px] font-mono tracking-wider uppercase">
+            <ZoomOut className="w-3.5 h-3.5 text-neutral-300" />
+            <span className="text-xs">
               Zoom Active: {zoomState.target === '3d_scarf' ? '3D Silk Weave' : 'Craft Lab'}
             </span>
-            <span className="text-[10px] text-brand-sand/60 group-hover:text-brand-ecru">
+            <span className="text-xs text-neutral-400">
               (Reset)
             </span>
           </button>
@@ -1236,36 +1236,26 @@ export function OrchelliaPet() {
         {tourAnnouncement}
       </div>
 
-      {/* 🌸 Living Orchid Pet Container */}
-      <motion.div
-        animate={{
-          x: flightTarget && !isChatOpen && !isTourActive ? flightTarget.x : 0,
-          y: flightTarget && !isChatOpen && !isTourActive ? flightTarget.y : 0,
-        }}
-        transition={{
-          type: 'spring',
-          damping: 24,
-          stiffness: 90,
-          mass: 0.8,
-        }}
+      {/* Orchéllia Pet & Dock Container */}
+      <div
         style={{ contain: 'layout style' }}
         className="orchellia-pet-container fixed bottom-5 right-5 z-40 flex flex-col items-end pointer-events-auto select-none max-w-[calc(100vw-2rem)]"
       >
-        {/* Active Guided Tour Non-Modal Control Bar (Modern Web Guidance Persistent Tour pattern) */}
+        {/* Active Guided Tour Non-Modal Control Bar */}
         {isTourActive && currentTourStep && (
           <div
             role="region"
             aria-label="Autonomous Atelier Walkthrough Controls"
-            className="mb-2.5 w-[calc(100vw-2rem)] sm:w-[400px] rounded-xl bg-[#181232]/95 border border-botanical-marigold/45 px-3.5 py-2.5 shadow-2xl backdrop-blur-xl flex items-center justify-between gap-2"
+            className="mb-2.5 w-[calc(100vw-2rem)] sm:w-[400px] rounded-xl bg-[#18181A] border border-neutral-700 px-3.5 py-2.5 shadow-2xl flex items-center justify-between gap-2"
           >
             <div className="min-w-0">
-              <div className="flex items-center space-x-1.5 text-[10px] font-mono uppercase tracking-wider text-botanical-marigold">
-                <Compass className="w-3 h-3 animate-spin-slow flex-shrink-0" />
+              <div className="flex items-center space-x-1.5 text-xs text-neutral-300">
+                <Compass className="w-3.5 h-3.5 flex-shrink-0 text-neutral-300" />
                 <span>
                   Tour {tourStepIndex + 1}/{tourSteps.length}
                 </span>
-                <span className="text-white/40">•</span>
-                <span className="text-white/75 truncate">{currentTourStep.route}</span>
+                <span className="text-neutral-500">·</span>
+                <span className="text-neutral-400 truncate">{currentTourStep.route}</span>
               </div>
               <p className="text-xs font-medium text-white truncate mt-0.5">
                 {currentTourStep.title}
@@ -1277,7 +1267,7 @@ export function OrchelliaPet() {
                 type="button"
                 onClick={() => jumpToWalkthroughStep(tourStepIndex - 1)}
                 disabled={tourStepIndex === 0}
-                className="p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 disabled:opacity-30 cursor-pointer"
+                className="p-1.5 rounded-lg text-neutral-300 hover:text-white hover:bg-white/10 disabled:opacity-30 cursor-pointer"
                 aria-label="Previous tour stop"
                 title="Previous stop"
               >
@@ -1287,7 +1277,7 @@ export function OrchelliaPet() {
               <button
                 type="button"
                 onClick={() => setIsTourPaused((p) => !p)}
-                className="p-1.5 rounded-lg text-botanical-marigold hover:bg-white/10 cursor-pointer"
+                className="p-1.5 rounded-lg text-white hover:bg-white/10 cursor-pointer"
                 aria-label={isTourPaused ? 'Resume walkthrough' : 'Pause walkthrough'}
                 title={isTourPaused ? 'Resume' : 'Pause'}
               >
@@ -1297,7 +1287,7 @@ export function OrchelliaPet() {
               <button
                 type="button"
                 onClick={() => jumpToWalkthroughStep(tourStepIndex + 1)}
-                className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 cursor-pointer"
+                className="p-1.5 rounded-lg text-neutral-300 hover:text-white hover:bg-white/10 cursor-pointer"
                 aria-label="Next tour stop"
                 title="Next stop"
               >
@@ -1307,7 +1297,7 @@ export function OrchelliaPet() {
               <button
                 type="button"
                 onClick={stopWalkthrough}
-                className="p-1.5 rounded-lg text-rose-300/80 hover:text-rose-200 hover:bg-rose-500/15 cursor-pointer"
+                className="p-1.5 rounded-lg text-neutral-300 hover:text-red-300 hover:bg-white/10 cursor-pointer"
                 aria-label="Stop walkthrough"
                 title="Stop tour"
               >
@@ -1317,15 +1307,15 @@ export function OrchelliaPet() {
           </div>
         )}
 
-        {/* Floating Waypoint Beacon Indicator when inspecting an element */}
+        {/* Waypoint Beacon Indicator */}
         {flightTarget && !isTourActive && (
-          <div className="mb-2 glass-pill px-3 py-1 rounded-full text-[10px] font-mono tracking-widest uppercase text-botanical-marigold bg-[#141210]/90 border border-botanical-marigold/40 shadow-xl flex items-center space-x-1.5">
-            <Navigation className="w-3 h-3 animate-spin-slow" />
+          <div className="mb-2 px-3 py-1 rounded-lg text-xs text-neutral-200 bg-[#18181A] border border-neutral-700 shadow-xl flex items-center space-x-1.5">
+            <Navigation className="w-3 h-3" />
             <span>Guiding: {flightTarget.label}</span>
             <button
               type="button"
               onClick={returnToDock}
-              className="ml-1 text-brand-sand/60 hover:text-brand-ecru transition-colors cursor-pointer"
+              className="ml-1 text-neutral-400 hover:text-white transition-colors cursor-pointer"
               aria-label="Clear focus indicator"
               title="Return to dock"
             >
@@ -1334,23 +1324,23 @@ export function OrchelliaPet() {
           </div>
         )}
 
-        {/* Refined Non-Modal Atelier Concierge Dialogue Panel */}
+        {/* Non-Modal Concierge Dialogue Panel */}
         {isChatOpen && (
           <div
             role="dialog"
             aria-labelledby="orchellia-dialog-title"
-            className="mb-3 w-[calc(100vw-2rem)] sm:w-[400px] max-h-[68vh] rounded-2xl bg-[#110D21]/95 border border-white/15 shadow-[0_24px_64px_rgba(0,0,0,0.65)] backdrop-blur-2xl animate-in zoom-in-95 slide-in-from-bottom-4 duration-200 relative flex flex-col overflow-hidden"
+            className="mb-3 w-[calc(100vw-2rem)] sm:w-[400px] max-h-[68vh] rounded-2xl bg-[#161618] border border-neutral-800 shadow-2xl relative flex flex-col overflow-hidden"
           >
-            {/* Header: Editorial Title + Active Scarf & Route Context + Actions */}
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10 flex-shrink-0">
+            {/* Header */}
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-neutral-800 flex-shrink-0">
               <div className="min-w-0">
                 <h2
                   id="orchellia-dialog-title"
-                  className="font-serif text-base font-medium tracking-wide text-[#FAF7F2] leading-tight"
+                  className="font-serif text-base font-medium text-white leading-tight"
                 >
                   Orchéllia
                 </h2>
-                <p className="text-[11px] font-sans text-white/55 truncate mt-0.5">
+                <p className="text-xs font-sans text-neutral-400 truncate mt-0.5">
                   {activeScarf?.name || 'Floravé'} · {pathname === '/' ? 'Landing' : pathname}
                 </p>
               </div>
@@ -1360,7 +1350,7 @@ export function OrchelliaPet() {
                   <button
                     type="button"
                     onClick={() => startWalkthrough('full')}
-                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-mono uppercase tracking-wider text-[#FFF2B1] flex items-center space-x-1 transition-colors cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-[#242429] hover:bg-[#303036] text-xs font-sans text-white flex items-center space-x-1 transition-colors cursor-pointer"
                     title="Start AI-Led Full Website Walkthrough"
                   >
                     <Compass className="w-3 h-3" />
@@ -1378,7 +1368,7 @@ export function OrchelliaPet() {
                       executeToolCalls([{ name: 'zoom_ui', arguments: { target: '3d_scarf', level: 1.8 } }]);
                     }
                   }}
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-white/55 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                   title={zoomState.isZoomed ? 'Zoom Out' : 'Zoom into 3D Weave'}
                   aria-label={zoomState.isZoomed ? 'Reset 3D Weave Zoom' : 'Zoom into 3D Weave'}
                 >
@@ -1388,7 +1378,7 @@ export function OrchelliaPet() {
                 <button
                   type="button"
                   onClick={() => setIsChatOpen(false)}
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-white/55 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                   aria-label="Close dialogue"
                   title="Close"
                 >
@@ -1397,31 +1387,28 @@ export function OrchelliaPet() {
               </div>
             </div>
 
-            {/* Scrollable Editorial Conversation Feed with ARIA live region */}
+            {/* Scrollable Editorial Conversation Feed */}
             <div
               ref={chatScrollRef}
               role="log"
               aria-live="polite"
               aria-relevant="additions text"
-              className="flex-1 overflow-y-auto px-5 py-4 space-y-4 scrollbar-thin scrollbar-thumb-white/10"
+              className="flex-1 overflow-y-auto px-5 py-4 space-y-4"
             >
               {messages.map((msg, idx) => (
                 <div
                   key={idx}
                   className={`flex flex-col ${
                     msg.role === 'user' ? 'items-end' : 'items-start'
-                  } animate-in fade-in duration-200`}
+                  }`}
                 >
                   {msg.role === 'assistant' ? (
-                    <div className="w-full max-w-[94%] border-l border-[#BB9AEF]/45 pl-3.5">
-                      <span className="block text-[10px] font-sans font-medium uppercase tracking-[0.16em] text-[#BB9AEF] mb-1">
+                    <div className="w-full max-w-[94%] border-l border-neutral-700 pl-3.5">
+                      <span className="block text-xs font-sans font-medium text-neutral-400 mb-1">
                         Orchéllia
                       </span>
                       <p className="text-[13px] leading-[1.6] font-sans text-neutral-100 select-text">
                         {msg.content}
-                        {isVoicePlaying && idx === messages.length - 1 && (
-                          <span className="inline-block w-1.5 h-3 bg-[#BB9AEF] ml-1.5 align-middle animate-pulse" />
-                        )}
                       </p>
 
                       {msg.content && (
@@ -1429,12 +1416,12 @@ export function OrchelliaPet() {
                           type="button"
                           onClick={() => handlePlayVoiceOnDemand(msg.content)}
                           disabled={isVoiceLoading}
-                          className="mt-1.5 inline-flex items-center space-x-1.5 text-[11px] font-sans text-white/50 hover:text-[#FFF2B1] transition-colors cursor-pointer disabled:opacity-50"
+                          className="mt-1.5 inline-flex items-center space-x-1.5 text-xs font-sans text-neutral-400 hover:text-white transition-colors cursor-pointer disabled:opacity-50"
                         >
                           {isVoiceLoading ? (
                             <Loader2 className="w-3 h-3 animate-spin" />
                           ) : isVoicePlaying ? (
-                            <VolumeX className="w-3 h-3 text-rose-300" />
+                            <VolumeX className="w-3 h-3 text-neutral-300" />
                           ) : (
                             <Volume2 className="w-3 h-3" />
                           )}
@@ -1443,7 +1430,7 @@ export function OrchelliaPet() {
                       )}
                     </div>
                   ) : (
-                    <div className="px-3.5 py-2 rounded-2xl max-w-[84%] bg-white/[0.08] border border-white/10 text-[13px] leading-[1.55] font-sans text-white select-text">
+                    <div className="px-3.5 py-2 rounded-xl max-w-[84%] bg-[#242429] border border-neutral-700 text-[13px] leading-[1.55] font-sans text-white select-text">
                       {msg.content}
                     </div>
                   )}
@@ -1451,25 +1438,20 @@ export function OrchelliaPet() {
               ))}
 
               {isChatLoading && (
-                <div className="border-l border-[#BB9AEF]/35 pl-3.5 py-0.5 flex items-center space-x-2 text-xs font-sans text-white/55">
-                  <span className="inline-flex space-x-1" aria-hidden="true">
-                    <span className="w-1 h-1 rounded-full bg-white/50 animate-pulse" />
-                    <span className="w-1 h-1 rounded-full bg-white/50 animate-pulse [animation-delay:150ms]" />
-                    <span className="w-1 h-1 rounded-full bg-white/50 animate-pulse [animation-delay:300ms]" />
-                  </span>
-                  <span>Guiding atelier response…</span>
+                <div className="border-l border-neutral-700 pl-3.5 py-0.5 flex items-center space-x-2 text-xs font-sans text-neutral-400">
+                  <span>Composing reply…</span>
                 </div>
               )}
             </div>
 
-            {/* Setup / Voice Notice */}
+            {/* Voice Notice */}
             {voiceNotice && (
-              <div className="mx-4 mb-2 text-[11px] font-sans text-[#FFF2B1]/90 bg-white/[0.05] border border-white/12 rounded-xl px-3 py-2 flex items-center justify-between">
+              <div className="mx-4 mb-2 text-xs font-sans text-neutral-200 bg-[#202024] border border-neutral-700 rounded-lg px-3 py-2 flex items-center justify-between">
                 <span>{voiceNotice}</span>
                 <button
                   type="button"
                   onClick={() => setVoiceNotice(null)}
-                  className="ml-2 text-white/50 hover:text-white cursor-pointer"
+                  className="ml-2 text-neutral-400 hover:text-white cursor-pointer"
                   aria-label="Dismiss notice"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -1478,8 +1460,8 @@ export function OrchelliaPet() {
             )}
 
             {/* Curated Horizontal Prompt Strip */}
-            <div className="px-5 py-2.5 border-t border-white/[0.08] flex-shrink-0">
-              <span className="text-[10px] font-sans uppercase tracking-[0.16em] text-white/45 block mb-2">
+            <div className="px-5 py-2.5 border-t border-neutral-800 flex-shrink-0">
+              <span className="text-xs font-sans text-neutral-400 block mb-2">
                 Suggested
               </span>
               <div
@@ -1492,7 +1474,7 @@ export function OrchelliaPet() {
                     type="button"
                     onClick={suggestion.action}
                     disabled={isChatLoading}
-                    className="px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/12 hover:border-white/30 transition-colors text-[11px] font-sans text-white/85 hover:text-white whitespace-nowrap flex-shrink-0 cursor-pointer disabled:opacity-50"
+                    className="px-3 py-1.5 rounded-lg bg-[#202024] hover:bg-[#2A2A2F] border border-neutral-700 transition-colors text-xs font-sans text-neutral-200 hover:text-white whitespace-nowrap flex-shrink-0 cursor-pointer disabled:opacity-50"
                   >
                     {suggestion.label}
                   </button>
@@ -1500,15 +1482,15 @@ export function OrchelliaPet() {
               </div>
             </div>
 
-            {/* Unified Minimalist Composer */}
+            {/* Minimalist Composer */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 handleSendMessage(inputText);
               }}
-              className="p-3.5 border-t border-white/10 flex-shrink-0"
+              className="p-3.5 border-t border-neutral-800 flex-shrink-0"
             >
-              <div className="flex items-center gap-1.5 bg-white/[0.05] border border-white/12 focus-within:border-white/30 rounded-xl px-2.5 py-1.5 transition-colors">
+              <div className="flex items-center gap-1.5 bg-[#121214] border border-neutral-700 focus-within:border-white rounded-xl px-2.5 py-1.5 transition-colors">
                 <input
                   ref={chatInputRef}
                   type="text"
@@ -1516,7 +1498,7 @@ export function OrchelliaPet() {
                   onChange={(e) => setInputText(e.target.value)}
                   placeholder="Ask about Floravé, creators, or say 'full tour'…"
                   aria-label="Ask Orchéllia"
-                  className="flex-1 bg-transparent px-1.5 py-1 text-[13px] font-sans text-white placeholder:text-white/40 focus:outline-none min-w-0"
+                  className="flex-1 bg-transparent px-1.5 py-1 text-[13px] font-sans text-white placeholder:text-neutral-500 focus:outline-none min-w-0"
                 />
 
                 <button
@@ -1524,8 +1506,8 @@ export function OrchelliaPet() {
                   onClick={toggleSpeechRecognition}
                   className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors flex-shrink-0 cursor-pointer ${
                     isListening
-                      ? 'bg-rose-500/20 text-rose-300'
-                      : 'text-white/50 hover:text-white hover:bg-white/10'
+                      ? 'bg-neutral-700 text-white'
+                      : 'text-neutral-400 hover:text-white hover:bg-white/10'
                   }`}
                   title={isListening ? 'Stop listening' : 'Speak to Orchéllia'}
                   aria-label={isListening ? 'Stop voice input' : 'Start voice input'}
@@ -1536,7 +1518,7 @@ export function OrchelliaPet() {
                 <button
                   type="submit"
                   disabled={!inputText.trim() || isChatLoading}
-                  className="w-8 h-8 rounded-lg bg-white text-[#110D21] hover:bg-[#FFF2B1] disabled:bg-white/10 disabled:text-white/25 transition-colors flex items-center justify-center flex-shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                  className="w-8 h-8 rounded-lg bg-white text-[#121214] hover:bg-neutral-200 disabled:bg-neutral-800 disabled:text-neutral-500 transition-colors flex items-center justify-center flex-shrink-0 cursor-pointer disabled:cursor-not-allowed"
                   title="Send message"
                   aria-label="Send message"
                 >
@@ -1547,55 +1529,16 @@ export function OrchelliaPet() {
           </div>
         )}
 
-        {/* 🌸 The Orchid Pet Character + Persistent Companion Dock */}
+        {/* Orchid Companion & Persistent Dock */}
         <div className="relative flex flex-col items-end">
           {!isLandingCompact && (
             <div className="relative flex flex-col items-center self-center">
-              {/* Action State Visual: Inspecting Focal Beam */}
-              {petActionState === 'inspecting' && (
-                <div className="absolute -left-20 top-1/2 -translate-y-1/2 pointer-events-none flex items-center z-10">
-                  <div className="w-20 h-0.5 bg-gradient-to-r from-transparent via-botanical-marigold/80 to-botanical-marigold animate-pulse" />
-                  <span className="w-3 h-3 rounded-full bg-botanical-marigold animate-ping opacity-75" />
-                </div>
-              )}
-
-              {/* Action State Visual: Delighted Spore Burst */}
-              {petActionState === 'delighted' && (
-                <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-20">
-                  <span className="absolute w-3 h-3 rounded-full bg-[#BB9AEF] animate-ping" />
-                  <span className="absolute -top-4 -right-3 w-2.5 h-2.5 rounded-full bg-[#FFC8DD] animate-bounce" />
-                  <span className="absolute -bottom-3 -left-4 w-2 h-2 rounded-full bg-[#BB9AEF] animate-pulse" />
-                </div>
-              )}
-
-              {/* Action State Visual: Thinking Orbit */}
-              {petActionState === 'thinking' && (
-                <div className="absolute -inset-2 rounded-full border border-dashed border-[#BB9AEF]/60 animate-spin-slow pointer-events-none opacity-80" />
-              )}
-
-              {/* Orchid Pet Figure */}
-              <motion.button
+              <button
                 type="button"
                 onClick={() => setIsChatOpen((o) => !o)}
-                animate={{
-                  y: petActionState === 'speaking' ? [0, -4, 0] : [0, -8, 0],
-                  scale:
-                    petActionState === 'speaking'
-                      ? 1.08
-                      : petActionState === 'delighted'
-                      ? 1.15
-                      : 1.0,
-                  rotate:
-                    petActionState === 'inspecting' ? -10 : petActionState === 'flying' ? 8 : 0,
-                }}
-                transition={{
-                  y: { repeat: Infinity, duration: 3.5, ease: 'easeInOut' },
-                  scale: { duration: 0.35 },
-                  rotate: { duration: 0.4 },
-                }}
                 aria-label="Open Orchéllia AI Assistant"
                 aria-expanded={isChatOpen}
-                className="relative cursor-pointer focus:outline-none group mb-2"
+                className="relative cursor-pointer focus:outline-none mb-2"
               >
                 <div className="relative w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center pointer-events-none">
                   <TransparentOrchelliaVideo
@@ -1605,17 +1548,17 @@ export function OrchelliaPet() {
                     className="w-full h-full object-contain pointer-events-none"
                   />
                 </div>
-              </motion.button>
+              </button>
             </div>
           )}
 
-          {/* Minimalist Atelier Companion Dock */}
-          <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-[#110D21]/92 border border-white/15 shadow-[0_12px_32px_rgba(0,0,0,0.5)] backdrop-blur-xl hover:border-white/30 transition-colors">
+          {/* Clean Companion Dock */}
+          <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-[#161618] border border-neutral-700 shadow-lg hover:border-neutral-500 transition-colors">
             <button
               type="button"
               onClick={() => setIsChatOpen((o) => !o)}
               className={`p-1.5 rounded-full transition-colors flex items-center justify-center cursor-pointer ${
-                isChatOpen ? 'text-[#110D21] bg-white' : 'text-white/75 hover:text-white'
+                isChatOpen ? 'text-[#121214] bg-white' : 'text-neutral-300 hover:text-white'
               }`}
               title={isChatOpen ? 'Hide Orchéllia Chat' : 'Open Orchéllia Chat'}
               aria-label={isChatOpen ? 'Hide Orchéllia Chat' : 'Open Orchéllia Chat'}
@@ -1623,15 +1566,15 @@ export function OrchelliaPet() {
               <SquarePen className="w-3.5 h-3.5" />
             </button>
 
-            <div className="h-3.5 w-px bg-white/12" />
+            <div className="h-3.5 w-px bg-neutral-700" />
 
             <button
               type="button"
               onClick={() => (isTourActive ? stopWalkthrough() : startWalkthrough('full'))}
-              className={`px-2 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider flex items-center space-x-1 transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded-full text-xs flex items-center space-x-1 transition-colors cursor-pointer ${
                 isTourActive
-                  ? 'bg-botanical-marigold text-[#110D21] font-semibold'
-                  : 'text-white/75 hover:text-white hover:bg-white/10'
+                  ? 'bg-white text-[#121214] font-semibold'
+                  : 'text-neutral-300 hover:text-white hover:bg-white/10'
               }`}
               title={isTourActive ? 'Stop Walkthrough Tour' : 'Start AI Full Walkthrough'}
               aria-label={isTourActive ? 'Stop Walkthrough Tour' : 'Start AI Full Walkthrough'}
@@ -1640,17 +1583,17 @@ export function OrchelliaPet() {
               <span>{isTourActive ? 'Touring' : 'Tour'}</span>
             </button>
 
-            <div className="h-3.5 w-px bg-white/12" />
+            <div className="h-3.5 w-px bg-neutral-700" />
 
             <button
               type="button"
               onClick={toggleSpeechRecognition}
               className={`p-1.5 rounded-full transition-colors flex items-center justify-center cursor-pointer ${
                 isListening
-                  ? 'text-rose-300 bg-rose-500/20'
+                  ? 'bg-white text-[#121214]'
                   : isVoicePlaying
-                  ? 'text-[#BB9AEF]'
-                  : 'text-white/75 hover:text-white'
+                  ? 'text-white'
+                  : 'text-neutral-300 hover:text-white'
               }`}
               title={
                 isListening
@@ -1661,31 +1604,11 @@ export function OrchelliaPet() {
               }
               aria-label="Voice Mode"
             >
-              <div className="flex items-center space-x-[2px] h-3.5 px-0.5">
-                <span
-                  className={`w-[2px] rounded-full transition-all duration-300 ${
-                    isListening || isVoicePlaying ? 'bg-[#BB9AEF] animate-pulse h-2.5' : 'bg-current h-1.5'
-                  }`}
-                />
-                <span
-                  className={`w-[2px] rounded-full transition-all duration-300 ${
-                    isListening || isVoicePlaying
-                      ? 'bg-[#BB9AEF] animate-pulse [animation-delay:120ms] h-3.5'
-                      : 'bg-current h-3.5'
-                  }`}
-                />
-                <span
-                  className={`w-[2px] rounded-full transition-all duration-300 ${
-                    isListening || isVoicePlaying
-                      ? 'bg-[#BB9AEF] animate-pulse [animation-delay:240ms] h-3'
-                      : 'bg-current h-2.5'
-                  }`}
-                />
-              </div>
+              <Mic className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
-      </motion.div>
+      </div>
 
       {/* Draping Guide Modal */}
       <StylingGuideModal isOpen={showStylingModal} onClose={() => setShowStylingModal(false)} />

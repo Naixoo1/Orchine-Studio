@@ -10,47 +10,33 @@ const config: Config = {
     extend: {
       colors: {
         brand: {
-          ecru: '#FFF2B1', // Harmonized with User Font Cream #FFF2B1
-          bone: '#EFECE4',
-          sand: '#E3DFD5',
-          noir: '#161616',
-          charcoal: '#222222',
-          muted: '#737373',
-        },
-        atelier: {
-          // Font Palette
-          purple: '#BB9AEF',
-          cream: '#FFF2B1',
-          blossom: '#FFC8DD',
-          pink: '#FFC8DD',
-          peach: '#FF9E69',
-          // Base & Background Palette
-          royal: '#582E8B',
-          slate: '#485C91',
-          indigo: '#373191',
-          midnight: '#221D63',
-          plum: '#341F5F',
+          ecru: '#F5F3EF',
+          bone: '#EAE6DF',
+          sand: '#C9C2B6',
+          noir: '#121214',
+          charcoal: '#1C1C1F',
+          muted: '#737378',
         },
         botanical: {
           eucalyptus: '#8A9A86',
-          marigold: '#BB9AEF', // Re-mapped to #BB9AEF: instantly shifts all 250+ existing text accents from orange to lavender purple
-          orchid: '#BB9AEF',
-          blossom: '#FFC8DD',
-          cream: '#FFF2B1',
-          peach: '#FF9E69',
-          indigo: '#373191',
+          marigold: '#D6CBB8',
+          orchid: '#C9C2B6',
+          blossom: '#E4C5C1',
+          cream: '#F5F3EF',
+          peach: '#C99E7A',
+          indigo: '#485C91',
           oak: '#4A3C31',
           iron: '#2E2B2A',
           sage: '#7C8C78',
         },
       },
       fontFamily: {
-        serif: ['Cormorant Garamond', 'Cinzel', 'Playfair Display', 'Georgia', 'serif'],
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        serif: ['var(--font-serif)', 'Georgia', 'serif'],
+        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
       },
       letterSpacing: {
-        luxury: '0.25em',
-        editorial: '0.15em',
+        luxury: '0.16em',
+        editorial: '0.1em',
       },
     },
   },

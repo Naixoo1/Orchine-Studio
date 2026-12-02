@@ -127,20 +127,10 @@ export function EcoPassportStudio({
 
   return (
     <div
-      className="relative min-h-dvh w-full flex flex-col justify-between overflow-hidden select-none text-white bg-gradient-to-b from-[#6978B6] via-[#7A84C4] to-[#5661A2]"
+      className="relative min-h-dvh w-full flex flex-col justify-between overflow-hidden select-none text-white bg-[#121214]"
       onClick={() => openMenu && setOpenMenu(null)}
     >
-      {/* Luminous Gallery Center Glow */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        aria-hidden="true"
-        style={{
-          background:
-            'radial-gradient(circle at 50% 48%, rgba(255, 255, 255, 0.34) 0%, rgba(235, 224, 255, 0.16) 42%, transparent 72%)',
-        }}
-      />
-
-      {/* 1. Minimal Top Bar: Class Logo + Back + #0000 Badge + Bag */}
+      {/* 1. Minimal Top Bar: Class Logo + Back + Serial + Bag */}
       <header className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-8 pt-5 pb-2 flex items-center justify-between">
         <div className="flex-1 flex items-center justify-start space-x-3">
           <Image
@@ -155,7 +145,7 @@ export function EcoPassportStudio({
           {onClose ? (
             <button
               onClick={onClose}
-              className="h-11 w-11 rounded-full bg-[#241B58]/35 hover:bg-[#241B58]/55 backdrop-blur-md border border-white/25 text-white transition-colors flex items-center justify-center cursor-pointer"
+              className="h-11 w-11 rounded-lg bg-[#1A1A1E] hover:bg-[#242429] border border-neutral-800 text-white transition-colors flex items-center justify-center cursor-pointer"
               aria-label="Close"
               title="Close"
             >
@@ -164,7 +154,7 @@ export function EcoPassportStudio({
           ) : (
             <Link
               href="/studio"
-              className="h-11 w-11 rounded-full bg-[#241B58]/35 hover:bg-[#241B58]/55 backdrop-blur-md border border-white/25 text-white transition-colors flex items-center justify-center"
+              className="h-11 w-11 rounded-lg bg-[#1A1A1E] hover:bg-[#242429] border border-neutral-800 text-white transition-colors flex items-center justify-center"
               aria-label="Back to Studio"
               title="Back to Studio"
             >
@@ -173,9 +163,8 @@ export function EcoPassportStudio({
           )}
         </div>
 
-        <div className="px-4 py-1.5 rounded-full bg-[#241B58]/40 backdrop-blur-md border border-white/25 flex items-center space-x-2 shadow-sm shrink-0">
-          <span className="w-2 h-2 rounded-full bg-emerald-300" aria-hidden="true" />
-          <span className="font-mono text-xs font-semibold tracking-wider text-white">
+        <div className="px-4 py-1.5 rounded-lg bg-[#1A1A1E] border border-neutral-800 flex items-center space-x-2 shrink-0">
+          <span className="font-mono text-xs font-semibold text-white">
             {activeSerial}
           </span>
         </div>
@@ -183,7 +172,7 @@ export function EcoPassportStudio({
         <div className="flex-1 flex items-center justify-end">
           <button
             onClick={openBag}
-            className="h-11 px-3.5 rounded-full bg-[#241B58]/35 hover:bg-[#241B58]/55 backdrop-blur-md border border-white/25 text-white text-xs font-mono transition-colors flex items-center space-x-1.5 cursor-pointer"
+            className="h-11 px-3.5 rounded-lg bg-[#1A1A1E] hover:bg-[#242429] border border-neutral-800 text-white text-xs font-mono transition-colors flex items-center space-x-1.5 cursor-pointer"
             aria-label="Open Bag"
             title="Bag"
           >
@@ -214,13 +203,13 @@ export function EcoPassportStudio({
       >
         {/* Editions Visual Picker Popover */}
         {openMenu === 'editions' && (
-          <div className="mb-3 w-full max-w-xs rounded-2xl bg-[#251D58]/95 backdrop-blur-xl border border-white/25 p-2.5 shadow-2xl">
+          <div className="mb-3 w-full max-w-xs rounded-xl bg-[#18181A] border border-neutral-700 p-2.5 shadow-2xl">
             {mintedPassports.length === 0 ? (
-              <div className="p-2.5 rounded-xl bg-white/15 border border-white/20 flex items-center justify-between">
+              <div className="p-2.5 rounded-lg bg-[#222226] border border-neutral-700 flex items-center justify-between">
                 <span className="font-mono text-xs font-semibold text-white">
                   #0000
                 </span>
-                <Check className="w-4 h-4 text-emerald-300" aria-hidden="true" />
+                <Check className="w-4 h-4 text-emerald-400" aria-hidden="true" />
               </div>
             ) : (
               <div className="max-h-52 overflow-y-auto space-y-1.5 pr-0.5">
@@ -233,10 +222,10 @@ export function EcoPassportStudio({
                         selectPassportEdition(edition.batchNumber);
                         setOpenMenu(null);
                       }}
-                      className={`w-full h-11 px-3 rounded-xl border transition-colors flex items-center justify-between cursor-pointer ${
+                      className={`w-full h-11 px-3 rounded-lg border transition-colors flex items-center justify-between cursor-pointer ${
                         isActive
-                          ? 'bg-white text-[#221D63] border-white font-semibold'
-                          : 'bg-white/10 hover:bg-white/20 text-white border-white/15'
+                          ? 'bg-white text-[#121214] border-white font-semibold'
+                          : 'bg-[#222226] hover:bg-[#2C2C30] text-white border-neutral-700'
                       }`}
                     >
                       <span className="font-mono text-xs">{edition.batchNumber}</span>
@@ -251,7 +240,7 @@ export function EcoPassportStudio({
 
         {/* Download Visual Popover */}
         {openMenu === 'download' && (
-          <div className="mb-3 w-full max-w-xs rounded-2xl bg-[#251D58]/95 backdrop-blur-xl border border-white/25 p-2.5 shadow-2xl space-y-1.5">
+          <div className="mb-3 w-full max-w-xs rounded-xl bg-[#18181A] border border-neutral-700 p-2.5 shadow-2xl space-y-1.5">
             <button
               onClick={handleDownloadFront}
               className="w-full h-11 px-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-mono transition-colors flex items-center justify-between cursor-pointer"

@@ -396,7 +396,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
           month: 'long',
           day: 'numeric',
         }),
-      coordinates: data?.coordinates || '37°46\'29.7"N 122°25\'09.8"W',
+      coordinates: data?.coordinates || 'Karawang, West Java',
       scarfName: data?.scarfName || state.activeScarf.name,
       totalPaidUSD: data?.totalPaidUSD ?? state.activeScarf.price,
     };
@@ -443,7 +443,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
             month: 'long',
             day: 'numeric',
           }),
-        coordinates: data?.coordinates || currentActive?.coordinates || '37°46\'29.7"N 122°25\'09.8"W',
+        coordinates: data?.coordinates || currentActive?.coordinates || 'Karawang, West Java',
         scarfName: data?.scarfName || currentActive?.scarfName || 'Botanical Eco-Print Silk',
         totalPaidUSD: data?.totalPaidUSD ?? currentActive?.totalPaidUSD ?? 285,
       },
