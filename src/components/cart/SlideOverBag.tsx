@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useStudioStore } from '@/store/useStudioStore';
-import { SCARVES } from '@/data/scarves';
+import { SCARVES, formatPrice } from '@/data/scarves';
 import {
   X,
   Trash2,
@@ -23,7 +23,8 @@ import {
   BACKDROP_STAGE_VARIANTS,
   DRAWER_POSE_VARIANTS,
   MODAL_POSE_VARIANTS,
-  SPRING_SNAPPY,
+  LIST_STAGGER_VARIANTS,
+  LIST_ROW_VARIANTS,
   TACTILE_PILL_MOTION,
 } from '@/lib/motion';
 
@@ -265,14 +266,24 @@ export function SlideOverBag() {
               </p>
             </div>
           ) : (
-            cart.map((item) => {
-              const scarf = SCARVES[item.scarfId];
-              if (!scarf) return null;
-              return (
-                <div
-                  key={item.scarfId}
-                  className="bg-[#1D1D21] p-4 rounded-xl flex flex-col justify-between border border-neutral-800 hover:border-neutral-700 transition-colors gap-3"
-                >
+            <motion.div
+              variants={LIST_STAGGER_VARIANTS}
+              initial="hidden"
+              animate="visible"
+              className="space-y-4"
+            >
+              <AnimatePresence mode="popLayout">
+                {cart.map((item) => {
+                  const scarf = SCARVES[item.scarfId];
+                  if (!scarf) return null;
+                  return (
+                    <motion.div
+                      layout
+                      key={item.scarfId}
+                      variants={LIST_ROW_VARIANTS}
+                      exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.16 } }}
+                      className="bg-[#1D1D21] p-4 rounded-xl flex flex-col justify-between border border-neutral-800 hover:border-neutral-700 transition-colors gap-3"
+                    >
                   <div className="flex items-start justify-between">
                     <div className="flex items-start space-x-3.5">
                       <div
@@ -298,7 +309,7 @@ export function SlideOverBag() {
                     </div>
 
                     <span className="font-sans text-sm text-white font-medium">
-                      ${scarf.price}
+                      {formatPrice(scarf.price)}
                     </span>
                   </div>
 
@@ -333,9 +344,11 @@ export function SlideOverBag() {
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
-                </div>
+                </motion.div>
               );
-            })
+            })}
+              </AnimatePresence>
+            </motion.div>
           )}
         </div>
 
@@ -345,7 +358,7 @@ export function SlideOverBag() {
             <div className="space-y-1.5 text-xs text-neutral-400">
               <div className="flex items-center justify-between">
                 <span>Subtotal</span>
-                <span className="font-sans text-white">${subtotal}</span>
+                <span className="font-sans text-white">{formatPrice(subtotal)}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span>Estimated Delivery</span>
@@ -353,24 +366,25 @@ export function SlideOverBag() {
               </div>
               <div className="flex items-center justify-between">
                 <span>Estimated Taxes</span>
-                <span className="font-sans text-white">$0.00</span>
+                <span className="font-sans text-white">Rp0</span>
               </div>
             </div>
 
             <div className="flex items-center justify-between text-base border-t border-neutral-800 pt-2.5">
               <span className="font-serif text-white">Total</span>
               <span className="font-sans text-xl text-white font-semibold">
-                ${subtotal} USD
+                {formatPrice(subtotal)}
               </span>
             </div>
 
-            <button
+            <motion.button
+              whileTap={TACTILE_PILL_MOTION.whileTap}
               onClick={handleOpenCheckoutForm}
               className="w-full min-h-[48px] bg-white hover:bg-neutral-200 text-[#121214] transition-colors py-3.5 px-6 rounded-lg font-sans text-xs font-semibold flex items-center justify-center space-x-2 cursor-pointer"
             >
               <span>Simulated Checkout</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </button>
+            </motion.button>
 
             <Link
               href="/passport"
@@ -489,14 +503,15 @@ export function SlideOverBag() {
               </div>
 
               <div className="pt-3">
-                <button
+                <motion.button
+                  whileTap={TACTILE_PILL_MOTION.whileTap}
                   type="submit"
                   disabled={isCheckingOut}
                   className="w-full min-h-[48px] bg-white hover:bg-neutral-200 text-[#121214] transition-colors py-3 rounded-lg font-sans text-xs font-semibold flex items-center justify-center space-x-2 disabled:opacity-50 cursor-pointer"
                 >
                   <span>{isCheckingOut ? 'Generating Eco-Passport...' : 'Place Simulated Order'}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </button>
+                </motion.button>
               </div>
             </form>
           </motion.div>

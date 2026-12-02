@@ -7,6 +7,14 @@ import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useStudioStore } from '@/store/useStudioStore';
 import {
+  BACKDROP_STAGE_VARIANTS,
+  DRAWER_LEFT_POSE_VARIANTS,
+  LIST_STAGGER_VARIANTS,
+  LIST_ROW_VARIANTS,
+  TRANSITION_LAYOUT_PILL,
+  TACTILE_PILL_MOTION,
+} from '@/lib/motion';
+import {
   X,
   Compass,
   Moon,
@@ -87,26 +95,21 @@ export function SettingsDrawer() {
         <div className="fixed inset-0 z-50 flex select-none">
           {/* 1. Backdrop Overlay with Smooth Blur Dissolve */}
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3, ease: 'easeInOut' }}
+            variants={BACKDROP_STAGE_VARIANTS}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
             onClick={closeSettings}
             className="fixed inset-0 bg-black/70 backdrop-blur-xl -z-10"
             aria-hidden="true"
           />
 
-          {/* 2. Slide-Over Editorial Drawer Panel */}
+          {/* 2. Slide-Over Editorial Drawer Panel (No bounce, 20% shorter exit) */}
           <motion.aside
-            initial={{ x: '-100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '-100%' }}
-            transition={{
-              type: 'spring',
-              stiffness: 320,
-              damping: 32,
-              mass: 0.85,
-            }}
+            variants={DRAWER_LEFT_POSE_VARIANTS}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
             onClick={(e) => e.stopPropagation()}
             className="relative w-full max-w-md h-full bg-[#221D63]/95 text-[#FFF2B1] border-r border-[#BB9AEF]/20 p-6 sm:p-8 flex flex-col justify-between overflow-y-auto shadow-[0_0_80px_rgba(0,0,0,0.8)] backdrop-blur-2xl scrollbar-thin scrollbar-thumb-white/10"
             role="dialog"
@@ -154,20 +157,34 @@ export function SettingsDrawer() {
                   </span>
                 </div>
 
-                <nav className="space-y-2.5" aria-label="Atelier Navigation Links">
+                <motion.nav
+                  variants={LIST_STAGGER_VARIANTS}
+                  initial="hidden"
+                  animate="visible"
+                  className="space-y-2.5"
+                  aria-label="Atelier Navigation Links"
+                >
                   {navigationItems.map((item) => {
                     const isActive = pathname === item.href;
                     return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={closeSettings}
-                        className={`w-full flex items-center justify-between p-3.5 rounded-2xl transition-all duration-200 group relative border ${
-                          isActive
-                            ? 'bg-botanical-marigold/15 border-botanical-marigold/60 shadow-[0_0_20px_rgba(212,155,66,0.15)] text-white'
-                            : 'glass-panel bg-white/[0.03] border-white/10 hover:border-botanical-marigold/40 hover:bg-white/[0.07] text-brand-sand/90'
-                        }`}
-                      >
+                      <motion.div key={item.href} variants={LIST_ROW_VARIANTS}>
+                        <Link
+                          href={item.href}
+                          onClick={closeSettings}
+                          className={`w-full flex items-center justify-between p-3.5 rounded-2xl transition-colors duration-200 group relative border ${
+                            isActive
+                              ? 'border-botanical-marigold/60 shadow-[0_0_20px_rgba(212,155,66,0.15)] text-white'
+                              : 'glass-panel bg-white/[0.03] border-white/10 hover:border-botanical-marigold/40 hover:bg-white/[0.07] text-brand-sand/90'
+                          }`}
+                        >
+                          {isActive && (
+                            <motion.span
+                              layoutId="settings-active-nav"
+                              transition={TRANSITION_LAYOUT_PILL}
+                              className="absolute inset-0 rounded-2xl bg-botanical-marigold/15 pointer-events-none"
+                              aria-hidden="true"
+                            />
+                          )}
                         <div className="flex items-center space-x-3.5 min-w-0">
                           <div
                             className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform duration-200 group-hover:scale-110 p-1 ${
@@ -221,10 +238,11 @@ export function SettingsDrawer() {
                               : 'text-brand-sand/40 group-hover:text-botanical-marigold group-hover:translate-x-1'
                           }`}
                         />
-                      </Link>
+                        </Link>
+                      </motion.div>
                     );
                   })}
-                </nav>
+                </motion.nav>
               </div>
 
               {/* Section 2: User Profile Settings */}
@@ -285,18 +303,23 @@ export function SettingsDrawer() {
                 </span>
                 <div className="grid grid-cols-2 gap-3">
                   {/* Dark Mode Card */}
-                  <button
+                  <motion.button
+                    whileTap={TACTILE_PILL_MOTION.whileTap}
                     onClick={() => updateSettings({ theme: 'dark' })}
-                    className={`p-3.5 rounded-2xl flex flex-col justify-between transition-all duration-200 border relative group cursor-pointer text-left ${
+                    className={`p-3.5 rounded-2xl flex flex-col justify-between transition-colors duration-200 border relative group cursor-pointer text-left ${
                       settings.theme === 'dark'
                         ? 'bg-gradient-to-b from-[#25154D]/90 to-[#18112C]/90 border-botanical-marigold shadow-lg ring-1 ring-botanical-marigold/40'
                         : 'glass-panel bg-white/[0.02] border-white/10 text-brand-sand/70 hover:bg-white/[0.05]'
                     }`}
                   >
                     {settings.theme === 'dark' && (
-                      <span className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full bg-botanical-marigold text-brand-noir flex items-center justify-center">
+                      <motion.span
+                        layoutId="settings-theme-check"
+                        transition={TRANSITION_LAYOUT_PILL}
+                        className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full bg-botanical-marigold text-brand-noir flex items-center justify-center"
+                      >
                         <Check className="w-2.5 h-2.5 stroke-[3]" />
-                      </span>
+                      </motion.span>
                     )}
                     <div className="w-7 h-7 rounded-xl bg-purple-500/20 border border-purple-400/30 flex items-center justify-center mb-3 text-purple-300">
                       <Moon className="w-4 h-4 text-botanical-marigold" />
@@ -307,21 +330,26 @@ export function SettingsDrawer() {
                         Nocturnal Violet
                       </span>
                     </div>
-                  </button>
+                  </motion.button>
 
                   {/* Light Mode Card */}
-                  <button
+                  <motion.button
+                    whileTap={TACTILE_PILL_MOTION.whileTap}
                     onClick={() => updateSettings({ theme: 'light' })}
-                    className={`p-3.5 rounded-2xl flex flex-col justify-between transition-all duration-200 border relative group cursor-pointer text-left ${
+                    className={`p-3.5 rounded-2xl flex flex-col justify-between transition-colors duration-200 border relative group cursor-pointer text-left ${
                       settings.theme === 'light'
                         ? 'bg-gradient-to-b from-[#FAF7F2]/90 to-[#EAE4D8]/90 border-botanical-marigold text-[#25154D] shadow-lg ring-1 ring-botanical-marigold/40'
                         : 'glass-panel bg-white/[0.02] border-white/10 text-brand-sand/70 hover:bg-white/[0.05]'
                     }`}
                   >
                     {settings.theme === 'light' && (
-                      <span className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full bg-botanical-marigold text-brand-noir flex items-center justify-center">
+                      <motion.span
+                        layoutId="settings-theme-check"
+                        transition={TRANSITION_LAYOUT_PILL}
+                        className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full bg-botanical-marigold text-brand-noir flex items-center justify-center"
+                      >
                         <Check className="w-2.5 h-2.5 stroke-[3]" />
-                      </span>
+                      </motion.span>
                     )}
                     <div className="w-7 h-7 rounded-xl bg-yellow-400/20 border border-yellow-400/30 flex items-center justify-center mb-3 text-yellow-300">
                       <Sun className="w-4 h-4 text-yellow-300" />
@@ -342,7 +370,7 @@ export function SettingsDrawer() {
                         Botanical Silk
                       </span>
                     </div>
-                  </button>
+                  </motion.button>
                 </div>
               </div>
             </div>

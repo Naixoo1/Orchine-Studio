@@ -31,6 +31,10 @@ export interface WavePhysicsParams {
 export type ScarfId = 'florave' | 'sylvea' | 'florielle' | 'naturea';
 export type LegacyScarfId = 'solstice' | 'fern-whisper' | 'indigo-flora' | 'iron-oak';
 
+export function formatPrice(amount: number): string {
+  return `Rp${Math.round(amount).toLocaleString('id-ID')}`;
+}
+
 export interface ScarfItem {
   id: ScarfId | LegacyScarfId;
   name: string;
@@ -191,8 +195,8 @@ const floraveItem: ScarfItem = {
   subtitle: 'Flora + Nuansa Prancis',
   tagline: 'Keindahan alam yang tumbuh menjadi karya seni pada tenunan kain alami.',
   season: 'Floravé',
-  price: 285,
-  currency: 'USD',
+  price: 95000,
+  currency: 'IDR',
   dimensions: 'Fringed Draped Scarf',
   material: 'Natural Open-Weave Textile',
   weave: 'Hand-knotted tassel fringes',
@@ -239,8 +243,8 @@ const sylveaItem: ScarfItem = {
   subtitle: 'Terinspirasi Latin Silva (Hutan)',
   tagline: 'Melambangkan keindahan alam yang hidup melalui jejak daun alami.',
   season: 'Sylvéa',
-  price: 295,
-  currency: 'USD',
+  price: 95000,
+  currency: 'IDR',
   dimensions: 'Fringed Draped Scarf',
   material: 'Natural Open-Weave Textile',
   weave: 'Hand-knotted tassel fringes',
@@ -284,8 +288,8 @@ const florielleItem: ScarfItem = {
   subtitle: 'Kreasi Bernuansa Floral',
   tagline: 'Melambangkan kelembutan, keindahan, dan keanggunan kreasi botani.',
   season: 'Floriellé',
-  price: 320,
-  currency: 'USD',
+  price: 95000,
+  currency: 'IDR',
   dimensions: 'Fringed Draped Scarf',
   material: 'Natural Open-Weave Textile',
   weave: 'Hand-knotted tassel fringes',
@@ -330,8 +334,8 @@ const natureaItem: ScarfItem = {
   subtitle: 'Nature + Sentuhan Elegan',
   tagline: 'Keindahan alami yang dituangkan secara elegan ke dalam setiap helai kain.',
   season: 'Naturéa',
-  price: 310,
-  currency: 'USD',
+  price: 95000,
+  currency: 'IDR',
   dimensions: 'Fringed Draped Scarf',
   material: 'Natural Open-Weave Textile',
   weave: 'Hand-knotted tassel fringes',

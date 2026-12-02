@@ -10,12 +10,14 @@ import {
 } from 'framer-motion';
 import { ShoppingBag } from 'lucide-react';
 import { useStudioStore } from '@/store/useStudioStore';
+import { formatPrice } from '@/data/scarves';
 import {
   SECTION_STAGE_VARIANTS,
   ARC_TOAST_VARIANTS,
   TACTILE_PILL_MOTION,
-  SPRING_SILK_BOUNCE,
+  MASK_REVEAL_VARIANTS,
   EASE_ATELIER,
+  EASE_SILK,
 } from '@/lib/motion';
 
 interface AtelierSectionProps {
@@ -143,33 +145,114 @@ export function FloatingBagPill() {
           onClick={openBag}
           whileHover={TACTILE_PILL_MOTION.whileHover}
           whileTap={TACTILE_PILL_MOTION.whileTap}
-          aria-label={`Open Atelier Bag (${totalItems} items, $${subtotal})`}
+          aria-label={`Open Atelier Bag (${totalItems} items, ${formatPrice(subtotal)})`}
           className="fixed bottom-6 left-6 z-40 min-h-[44px] px-4 py-2.5 rounded-full bg-white text-[#140E26] shadow-2xl border border-[#BB9AEF]/40 flex items-center space-x-3 cursor-pointer group"
         >
           <div className="relative flex items-center justify-center">
             <ShoppingBag className="w-4 h-4 text-[#221D63]" aria-hidden="true" />
             <motion.span
               key={totalItems}
-              initial={{ scale: 0.6 }}
+              initial={{ scale: 0.85, opacity: 0.6 }}
               animate={
                 justUpdated
-                  ? { scale: [0.6, 1.35, 0.92, 1] }
-                  : { scale: 1 }
+                  ? { scale: [0.85, 1.15, 1], opacity: 1 }
+                  : { scale: 1, opacity: 1 }
               }
-              transition={SPRING_SILK_BOUNCE}
+              transition={{ duration: 0.22, ease: EASE_ATELIER }}
               className="ml-1.5 px-1.5 py-0.5 rounded-full bg-[#221D63] text-[#FFF2B1] text-[10px] font-mono font-bold leading-none"
             >
               {totalItems}
             </motion.span>
+            {justUpdated && (
+              <motion.span
+                initial={{ scale: 0.9, opacity: 0.7 }}
+                animate={{ scale: 1.8, opacity: 0 }}
+                transition={{ duration: 0.45, ease: EASE_ATELIER }}
+                className="absolute inset-0 rounded-full border border-[#BB9AEF] pointer-events-none"
+                aria-hidden="true"
+              />
+            )}
           </div>
           <span className="text-xs font-semibold tracking-wide">
             Atelier Bag
           </span>
           <span className="text-xs font-mono text-neutral-600 border-l border-neutral-300 pl-2.5">
-            ${subtotal}
+            {formatPrice(subtotal)}
           </span>
         </motion.button>
       )}
     </AnimatePresence>
+  );
+}
+
+interface IconCrossfadeProps {
+  activeKey: string;
+  children: React.ReactNode;
+  className?: string;
+}
+
+/**
+ * 16. Overlap old & new states + 18. Crossfade icons + blur
+ * Smoothly overlaps and crossfades icons with subtle blur and 20% shorter exit.
+ */
+export function IconCrossfade({ activeKey, children, className = 'inline-flex items-center justify-center' }: IconCrossfadeProps) {
+  return (
+    <span className={`relative ${className}`}>
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          key={activeKey}
+          initial={{ opacity: 0, scale: 0.82, filter: 'blur(3px)' }}
+          animate={{
+            opacity: 1,
+            scale: 1,
+            filter: 'blur(0px)',
+            transition: { duration: 0.18, ease: EASE_ATELIER },
+          }}
+          exit={{
+            opacity: 0,
+            scale: 0.82,
+            filter: 'blur(3px)',
+            transition: { duration: 0.14, ease: EASE_SILK },
+          }}
+          className="inline-flex items-center justify-center"
+        >
+          {children}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
+
+interface MaskRevealProps {
+  children: React.ReactNode;
+  className?: string;
+  delay?: number;
+}
+
+/**
+ * 17. Masks for reveals & colour
+ * Uses GPU-composited clip-path inset to reveal editorial headings cleanly.
+ */
+export function MaskReveal({ children, className = '', delay = 0 }: MaskRevealProps) {
+  return (
+    <motion.div
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, amount: 0.2 }}
+      variants={{
+        hidden: MASK_REVEAL_VARIANTS.hidden,
+        visible: {
+          ...MASK_REVEAL_VARIANTS.visible,
+          transition: {
+            duration: 0.45,
+            delay,
+            ease: EASE_ATELIER,
+          },
+        },
+      }}
+      className={className}
+    >
+      {children}
+    </motion.div>
   );
 }

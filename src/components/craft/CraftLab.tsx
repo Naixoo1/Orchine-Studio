@@ -5,11 +5,13 @@ import Image from 'next/image';
 import { useStudioStore } from '@/store/useStudioStore';
 import { SCARF_LIST } from '@/data/scarves';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AtelierSection } from '@/components/motion/MotionPrimitives';
+import { AtelierSection, MaskReveal } from '@/components/motion/MotionPrimitives';
 import {
   ITEM_FOLLOW_THROUGH_VARIANTS,
   SPRING_SNAPPY,
-  SPRING_SILK_BOUNCE,
+  TACTILE_PILL_MOTION,
+  EASE_OUT_CRISP,
+  EASE_SILK,
 } from '@/lib/motion';
 
 export function CraftLab() {
@@ -39,9 +41,11 @@ export function CraftLab() {
     <AtelierSection id="craft" className="relative w-full max-w-7xl mx-auto px-6 md:px-12 py-16 z-20">
       {/* Left-Aligned Section Header */}
       <motion.div variants={ITEM_FOLLOW_THROUGH_VARIANTS} className="text-left border-b border-neutral-800 pb-5 mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <h2 className="text-3xl md:text-4xl font-serif text-white tracking-tight">
-          Craft Lab & Natural Formulation
-        </h2>
+        <MaskReveal>
+          <h2 className="text-3xl md:text-4xl font-serif text-white tracking-tight">
+            Craft Lab & Natural Formulation
+          </h2>
+        </MaskReveal>
         <p className="text-xs md:text-sm text-neutral-400 max-w-md font-light leading-relaxed">
           Eksplorasi serat kain dan formulasi pigmen botani alami pada koleksi utama Orchiné Studio.
         </p>
@@ -67,14 +71,21 @@ export function CraftLab() {
             />
             <div className="absolute inset-0 ring-1 ring-inset ring-white/10 pointer-events-none" />
 
-            {/* Floating Magnification Loupe Lens (1. Squash & stretch + 10. Exaggerated feedback) */}
+            {/* Floating Magnification Loupe Lens (0.95 popover entrance, 20% shorter exit, no bounce) */}
             <AnimatePresence>
               {loupePos.isHovering && (
                 <motion.div
-                  initial={{ scale: 0.7, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ scale: 0.75, opacity: 0 }}
-                  transition={SPRING_SILK_BOUNCE}
+                  initial={{ scale: 0.95, opacity: 0 }}
+                  animate={{
+                    scale: 1,
+                    opacity: 1,
+                    transition: { duration: 0.18, ease: EASE_OUT_CRISP },
+                  }}
+                  exit={{
+                    scale: 0.95,
+                    opacity: 0,
+                    transition: { duration: 0.14, ease: EASE_SILK },
+                  }}
                   className="absolute pointer-events-none w-36 h-36 rounded-full border-2 border-white shadow-2xl overflow-hidden"
                   style={{
                     left: `${loupePos.x}%`,
@@ -110,8 +121,8 @@ export function CraftLab() {
               <motion.button
                 key={imgUrl}
                 onClick={() => setLoupeImageIdx(vIdx)}
-                whileHover={{ scale: 1.06, y: -1 }}
-                whileTap={{ scale: 0.92 }}
+                whileHover={{ scale: 1.04, y: -1 }}
+                whileTap={TACTILE_PILL_MOTION.whileTap}
                 transition={SPRING_SNAPPY}
                 className={`relative w-12 h-14 min-w-[44px] min-h-[44px] rounded-lg overflow-hidden border transition-colors cursor-pointer bg-[#141416] ${
                   loupeImageIdx === vIdx
@@ -140,8 +151,8 @@ export function CraftLab() {
               <motion.div
                 key={item.id}
                 onClick={() => selectScarf(item.id)}
-                whileHover={{ y: -3, scale: 1.01 }}
-                whileTap={{ scaleX: 1.02, scaleY: 0.97 }}
+                whileHover={{ y: -2 }}
+                whileTap={TACTILE_PILL_MOTION.whileTap}
                 transition={SPRING_SNAPPY}
                 className={`p-4 rounded-xl transition-colors cursor-pointer flex flex-col justify-between bg-[#181818] border ${
                   isSelected

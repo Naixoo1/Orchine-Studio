@@ -73,7 +73,7 @@ describe('/api/orchellia/chat grounded data & autonomous navigation', () => {
       },
       {
         prompt: 'Show me Floriellé in 3D',
-        expected: ['Floriellé', '$320', 'Bunga Tapak Dara', 'Bunga Telang'],
+        expected: ['Floriellé', 'Rp95.000', 'Bunga Tapak Dara', 'Bunga Telang'],
       },
       {
         prompt: 'Tell me about Naturea botanical components',

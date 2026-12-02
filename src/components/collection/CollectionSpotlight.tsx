@@ -4,18 +4,18 @@ import React, { useState, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useStudioStore } from '@/store/useStudioStore';
-import { SCARF_LIST, ScarfItem } from '@/data/scarves';
+import { SCARF_LIST, ScarfItem, formatPrice } from '@/data/scarves';
 import { StylingGuideModal } from '@/components/styling/StylingGuideModal';
 import { ShoppingBag, Eye, Image as ImageIcon, Check, ChevronLeft, ChevronRight, Scissors, ArrowUpRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AtelierSection, TiltCard } from '@/components/motion/MotionPrimitives';
+import { AtelierSection, TiltCard, IconCrossfade } from '@/components/motion/MotionPrimitives';
 import {
   CARD_POSE_VARIANTS,
-  EXAGGERATED_POP_VARIANTS,
   ITEM_FOLLOW_THROUGH_VARIANTS,
-  SPRING_SNAPPY,
+  TRANSITION_LAYOUT_PILL,
   TACTILE_PILL_MOTION,
   EASE_ATELIER,
+  EASE_SILK,
 } from '@/lib/motion';
 
 export function CollectionSpotlight() {
@@ -122,8 +122,7 @@ export function CollectionSpotlight() {
             <motion.button
               key={s.id}
               onClick={() => selectScarf(s.id)}
-              whileTap={{ scaleX: 1.04, scaleY: 0.93 }}
-              transition={SPRING_SNAPPY}
+              whileTap={TACTILE_PILL_MOTION.whileTap}
               className={`relative min-h-[40px] px-4 py-1.5 rounded-full text-xs font-sans flex items-center space-x-2 transition-colors whitespace-nowrap cursor-pointer ${
                 isSelected
                   ? 'text-black font-semibold'
@@ -133,7 +132,7 @@ export function CollectionSpotlight() {
               {isSelected && (
                 <motion.span
                   layoutId="collection-active-swatch"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  transition={TRANSITION_LAYOUT_PILL}
                   className="absolute inset-0 rounded-full bg-white shadow-sm -z-0"
                 />
               )}
@@ -181,7 +180,7 @@ export function CollectionSpotlight() {
                 className="relative w-full aspect-[4/5] rounded-lg overflow-hidden mb-3.5 bg-[#101010] border border-neutral-800 flex items-center justify-center"
                 style={{ perspective: 900 }}
               >
-                <AnimatePresence mode="wait" initial={false}>
+                <AnimatePresence mode="popLayout" initial={false}>
                   {currentView === 'photo' ? (
                     <motion.div
                       key="photo"
@@ -191,13 +190,12 @@ export function CollectionSpotlight() {
                       exit="exit"
                       className="relative w-full h-full flex items-center justify-center"
                     >
-                      <AnimatePresence mode="wait" initial={false}>
+                      <AnimatePresence mode="popLayout" initial={false}>
                         <motion.div
                           key={activePhoto}
-                          initial={{ opacity: 0.4, scale: 1.03 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={{ opacity: 0.4 }}
-                          transition={{ duration: 0.22, ease: EASE_ATELIER }}
+                          initial={{ opacity: 0, scale: 1.02 }}
+                          animate={{ opacity: 1, scale: 1, transition: { duration: 0.24, ease: EASE_ATELIER } }}
+                          exit={{ opacity: 0, transition: { duration: 0.18, ease: EASE_SILK } }}
                           className="relative w-full h-full"
                         >
                           <Image
@@ -216,20 +214,27 @@ export function CollectionSpotlight() {
                         </span>
                       </div>
 
-                      {/* Clean 1 / 2 / 3 Photo Version Switcher (9. Snappy timing) */}
+                      {/* Clean 1 / 2 / 3 Photo Version Switcher with shared layoutId */}
                       <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 flex items-center space-x-1 bg-black/65 backdrop-blur-md px-1.5 py-1 rounded-full border border-white/15">
                         {scarf.lookbookImages.slice(0, 3).map((_, vIdx) => (
                           <button
                             key={vIdx}
                             onClick={(e) => setCardVersion(scarf.id, vIdx, e)}
-                            className={`min-w-[32px] min-h-[28px] px-2 py-0.5 rounded-full text-[10px] font-mono transition-all duration-150 cursor-pointer active:scale-90 ${
+                            className={`relative min-w-[32px] min-h-[28px] px-2 py-0.5 rounded-full text-[10px] font-mono transition-colors duration-150 cursor-pointer active:scale-95 ${
                               activeImgIdx === vIdx
-                                ? 'bg-white text-black font-semibold shadow-sm'
+                                ? 'text-black font-semibold'
                                 : 'text-neutral-300 hover:text-white'
                             }`}
                             aria-label={`View ${scarf.name} photo ${vIdx + 1}`}
                           >
-                            0{vIdx + 1}
+                            {activeImgIdx === vIdx && (
+                              <motion.span
+                                layoutId={`card-photo-pill-${scarf.id}`}
+                                transition={TRANSITION_LAYOUT_PILL}
+                                className="absolute inset-0 rounded-full bg-white shadow-sm -z-0"
+                              />
+                            )}
+                            <span className="relative z-10">0{vIdx + 1}</span>
                           </button>
                         ))}
                       </div>
@@ -259,21 +264,22 @@ export function CollectionSpotlight() {
                   )}
                 </AnimatePresence>
 
-                {/* Flip View Toggle Button (14. Bigger hit area >= 44px via expanded tap target) */}
+                {/* Flip View Toggle Button (18. Crossfade icons + blur, 0.97 press) */}
                 <motion.button
                   onClick={(e) => toggleCardView(scarf.id, e)}
-                  whileHover={{ scale: 1.1 }}
-                  whileTap={{ scale: 0.88, rotate: 12 }}
-                  transition={SPRING_SNAPPY}
+                  whileHover={{ scale: 1.06 }}
+                  whileTap={TACTILE_PILL_MOTION.whileTap}
                   className="absolute top-2 right-2 z-10 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-full bg-black/75 hover:bg-black text-neutral-300 hover:text-white transition-colors border border-neutral-700 shadow-sm cursor-pointer before:content-[''] before:absolute before:-inset-1.5"
                   title={currentView === 'photo' ? 'Lihat Filosofi' : 'Lihat Foto'}
                   aria-label="Toggle card view"
                 >
-                  {currentView === 'photo' ? (
-                    <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                  ) : (
-                    <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
-                  )}
+                  <IconCrossfade activeKey={currentView}>
+                    {currentView === 'photo' ? (
+                      <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                    ) : (
+                      <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
+                  </IconCrossfade>
                 </motion.button>
               </div>
 
@@ -289,7 +295,7 @@ export function CollectionSpotlight() {
                     </p>
                   </div>
                   <span className="text-sm font-semibold text-white ml-2">
-                    ${scarf.price}
+                    {formatPrice(scarf.price)}
                   </span>
                 </div>
 
@@ -317,9 +323,8 @@ export function CollectionSpotlight() {
 
                   <motion.button
                     onClick={(e) => handleAdd(scarf.id, e)}
-                    whileHover={{ scale: 1.07 }}
-                    whileTap={{ scaleX: 1.08, scaleY: 0.88 }}
-                    transition={SPRING_SNAPPY}
+                    whileHover={TACTILE_PILL_MOTION.whileHover}
+                    whileTap={TACTILE_PILL_MOTION.whileTap}
                     className={`relative min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg transition-colors border cursor-pointer ${
                       isJustAdded
                         ? 'bg-emerald-600 text-white border-emerald-500'
@@ -328,31 +333,22 @@ export function CollectionSpotlight() {
                     title="Tambah ke Keranjang"
                     aria-label={`Tambah ${scarf.name} ke keranjang`}
                   >
-                    <AnimatePresence mode="wait" initial={false}>
+                    <IconCrossfade activeKey={isJustAdded ? 'added' : 'bag'}>
                       {isJustAdded ? (
-                        <motion.span
-                          key="added"
-                          variants={EXAGGERATED_POP_VARIANTS}
-                          initial="initial"
-                          animate="animate"
-                          exit="exit"
-                          className="flex items-center justify-center"
-                        >
-                          <Check className="w-4 h-4" aria-hidden="true" />
-                        </motion.span>
+                        <Check className="w-4 h-4" aria-hidden="true" />
                       ) : (
-                        <motion.span
-                          key="bag"
-                          initial={{ opacity: 0, scale: 0.8 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={{ opacity: 0, scale: 0.8 }}
-                          transition={{ duration: 0.14 }}
-                          className="flex items-center justify-center"
-                        >
-                          <ShoppingBag className="w-4 h-4" aria-hidden="true" />
-                        </motion.span>
+                        <ShoppingBag className="w-4 h-4" aria-hidden="true" />
                       )}
-                    </AnimatePresence>
+                    </IconCrossfade>
+                    {isJustAdded && (
+                      <motion.span
+                        initial={{ scale: 0.9, opacity: 0.7 }}
+                        animate={{ scale: 1.55, opacity: 0 }}
+                        transition={{ duration: 0.42, ease: EASE_ATELIER }}
+                        className="absolute inset-0 rounded-lg border border-emerald-400 pointer-events-none"
+                        aria-hidden="true"
+                      />
+                    )}
                   </motion.button>
                 </div>
               </div>

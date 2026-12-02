@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { useStudioStore, View3DPreset } from '@/store/useStudioStore';
-import { SCARF_LIST, SCARVES, ScarfId } from '@/data/scarves';
+import { SCARF_LIST, SCARVES, ScarfId, formatPrice } from '@/data/scarves';
 import { ScarfCanvas } from '@/components/canvas/ScarfCanvas';
 import { SlideOverBag } from '@/components/cart/SlideOverBag';
 import {
@@ -236,7 +236,7 @@ function StoreContent() {
             </p>
 
             <span className="text-2xl font-sans font-semibold text-white block mb-4">
-              ${activeScarf.price} <span className="text-xs text-neutral-400 font-normal">USD</span>
+              {formatPrice(activeScarf.price)}
             </span>
 
             {/* Indonesian Design Philosophy */}
@@ -355,7 +355,7 @@ function StoreContent() {
               ) : (
                 <>
                   <ShoppingBag className="w-4 h-4" />
-                  <span>Add to Bag • ${(activeScarf.price * quantity).toLocaleString()} USD</span>
+                  <span>Add to Bag • {formatPrice(activeScarf.price * quantity)}</span>
                 </>
               )}
             </button>

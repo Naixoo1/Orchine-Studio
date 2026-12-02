@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import OpenAI from 'openai';
-import { SCARF_LIST, SCARVES, ScarfId } from '@/data/scarves';
+import { SCARF_LIST, SCARVES, ScarfId, formatPrice } from '@/data/scarves';
 import { CLASS_INFO, TEAM_MEMBERS } from '@/data/team';
 
 const SCARF_IDS: ScarfId[] = ['florave', 'sylvea', 'florielle', 'naturea'];
@@ -16,7 +16,7 @@ function buildStudioSystemPrompt(currentRoute?: string, activeScarfId?: string):
     const botanicalList = scarf.botanicals
       .map((b) => `${b.name} (${b.shortNote || b.hueContribution})`)
       .join('; ');
-    return `${idx + 1}. ${scarf.name} (id: "${scarf.id}") — $${scarf.price} USD.
+    return `${idx + 1}. ${scarf.name} (id: "${scarf.id}") — ${formatPrice(scarf.price)}.
    - Philosophy: ${scarf.philosophy}
    - Botanical Components (${scarf.botanicals.length}): ${botanicalList}.
    - Details: ${scarf.material}; ${scarf.weave}; ${scarf.dyeProcess}.`;
@@ -325,7 +325,7 @@ function generateCuratedFallback(
     query.includes('explain the website') ||
     query.includes('website overview')
   ) {
-    const scarfSummary = SCARF_LIST.map((s) => `${s.name} ($${s.price}, ${s.botanicals.length} botanicals)`).join('; ');
+    const scarfSummary = SCARF_LIST.map((s) => `${s.name} (${formatPrice(s.price)}, ${s.botanicals.length} botanicals)`).join('; ');
     return {
       message: `Orchiné Studio ("Imprinted by Nature, Engineered by Us") is a botanical eco-print showcase and simulated store built by Cohort ${CLASS_INFO.className} at ${CLASS_INFO.school}. Built with Next.js 15 App Router, TypeScript, Zustand, and Three.js / React Three Fiber, every scarf uses a unified WebGL cloth simulation (PlaneGeometry with GLSL wind waves, cursor ripples, open-weave normal maps, knotted fringes, and flat-cloth textures) across 6 pages ("/", "/lobby", "/studio", "/store", "/about", "/passport"). Our 4 launch designs are ${scarfSummary}, with simulated local checkout minting 3D Eco-Passport certificates.`,
       toolCalls,
@@ -407,7 +407,7 @@ function generateCuratedFallback(
     toolCalls.push({ name: 'set_store_media', arguments: { view: '3d' } });
     toolCalls.push({ name: 'set_3d_view', arguments: { preset: 'front' } });
     return {
-      message: `Opening Floravé ($${s.price} USD) inside the 3D Store now. "${s.philosophy}" Created from ${s.botanicals.length} botanicals: ${names}.`,
+      message: `Opening Floravé (${formatPrice(s.price)}) inside the 3D Store now. "${s.philosophy}" Created from ${s.botanicals.length} botanicals: ${names}.`,
       toolCalls,
     };
   }
@@ -428,7 +428,7 @@ function generateCuratedFallback(
     toolCalls.push({ name: 'set_store_media', arguments: { view: '3d' } });
     toolCalls.push({ name: 'set_3d_view', arguments: { preset: 'drape_detail' } });
     return {
-      message: `Opening Sylvéa ($${s.price} USD) inside the 3D Store and focusing on its drape detail. "${s.philosophy}" Botanical components: ${names}.`,
+      message: `Opening Sylvéa (${formatPrice(s.price)}) inside the 3D Store and focusing on its drape detail. "${s.philosophy}" Botanical components: ${names}.`,
       toolCalls,
     };
   }
@@ -444,7 +444,7 @@ function generateCuratedFallback(
     toolCalls.push({ name: 'set_store_media', arguments: { view: '3d' } });
     toolCalls.push({ name: 'set_3d_view', arguments: { preset: 'front' } });
     return {
-      message: `Switching to Floriellé ($${s.price} USD) in our 3D Store. "${s.philosophy}" Crafted with ${names}.`,
+      message: `Switching to Floriellé (${formatPrice(s.price)}) in our 3D Store. "${s.philosophy}" Crafted with ${names}.`,
       toolCalls,
     };
   }
@@ -463,7 +463,7 @@ function generateCuratedFallback(
     toolCalls.push({ name: 'set_store_media', arguments: { view: '3d' } });
     toolCalls.push({ name: 'set_3d_view', arguments: { preset: 'front' } });
     return {
-      message: `Introducing Naturéa ($${s.price} USD) in 3D. "${s.philosophy}" Formulated with ${names}.`,
+      message: `Introducing Naturéa (${formatPrice(s.price)}) in 3D. "${s.philosophy}" Formulated with ${names}.`,
       toolCalls,
     };
   }
@@ -472,7 +472,7 @@ function generateCuratedFallback(
   if (query.includes('add') && (query.includes('bag') || query.includes('cart'))) {
     toolCalls.push({ name: 'add_to_bag', arguments: { scarfId: activeScarf.id, quantity: 1 } });
     return {
-      message: `I have placed ${activeScarf.name} ($${activeScarf.price} USD) into your atelier bag and opened the drawer so you can review or complete your simulated Eco-Passport checkout.`,
+      message: `I have placed ${activeScarf.name} (${formatPrice(activeScarf.price)}) into your atelier bag and opened the drawer so you can review or complete your simulated Eco-Passport checkout.`,
       toolCalls,
     };
   }
@@ -515,7 +515,7 @@ function generateCuratedFallback(
     toolCalls.push({ name: 'navigate_page', arguments: { route: '/store' } });
     toolCalls.push({ name: 'set_store_media', arguments: { view: '3d' } });
     return {
-      message: `Here is our dedicated 3D Store with ${activeScarf.name} ($${activeScarf.price} USD) running our unified WebGL cloth simulation. Switch between Floravé, Sylvéa, Floriellé, and Naturéa, inspect real photos 01–03, or add to bag anytime.`,
+      message: `Here is our dedicated 3D Store with ${activeScarf.name} (${formatPrice(activeScarf.price)}) running our unified WebGL cloth simulation. Switch between Floravé, Sylvéa, Floriellé, and Naturéa, inspect real photos 01–03, or add to bag anytime.`,
       toolCalls,
     };
   }
@@ -576,7 +576,7 @@ function generateCuratedFallback(
     query.includes('compare')
   ) {
     toolCalls.push({ name: 'navigate_page', arguments: { route: '/studio', sectionId: 'collection' } });
-    const listText = SCARF_LIST.map((s) => `${s.name} ($${s.price})`).join(', ');
+    const listText = SCARF_LIST.map((s) => `${s.name} (${formatPrice(s.price)})`).join(', ');
     return {
       message: `Taking you to The Launch Editions tray inside Studio. Our four botanical eco-print scarves are ${listText}—each imprinted directly with natural floral and leaf pigments.`,
       toolCalls,

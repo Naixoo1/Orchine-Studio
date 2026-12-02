@@ -2,6 +2,9 @@
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { ChevronDown, Volume2, VolumeX } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { IconCrossfade } from '@/components/motion/MotionPrimitives';
+import { TACTILE_PILL_MOTION } from '@/lib/motion';
 
 export function HeroStage() {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -83,33 +86,34 @@ export function HeroStage() {
         <div className="absolute inset-0 bg-gradient-to-t from-[#121214] via-transparent to-black/45 pointer-events-none" />
       </div>
 
-      <button
+      <motion.button
+        whileTap={TACTILE_PILL_MOTION.whileTap}
         onClick={scrollToCollection}
         className="absolute bottom-8 z-20 flex flex-col items-center text-neutral-200 hover:text-white transition-colors cursor-pointer"
         aria-label="Scroll to collection"
       >
         <span className="text-xs font-sans mb-1">Explore Collection</span>
         <ChevronDown className="w-4 h-4" />
-      </button>
+      </motion.button>
 
-      <button
+      <motion.button
+        whileTap={TACTILE_PILL_MOTION.whileTap}
         onClick={toggleSound}
         className="absolute bottom-8 right-6 md:right-12 z-20 flex items-center space-x-2 px-3.5 py-2 rounded-lg bg-[#18181A]/90 hover:bg-[#222226] text-white border border-neutral-700 transition-colors cursor-pointer"
         aria-label={isMuted ? 'Turn on video sound' : 'Mute video sound'}
         title={isMuted ? 'Enable video audio' : 'Mute video audio'}
       >
-        {isMuted ? (
-          <>
+        <IconCrossfade activeKey={isMuted ? 'muted' : 'unmuted'}>
+          {isMuted ? (
             <VolumeX className="w-4 h-4 text-neutral-400" />
-            <span className="text-xs text-neutral-300">Sound Off</span>
-          </>
-        ) : (
-          <>
+          ) : (
             <Volume2 className="w-4 h-4 text-white" />
-            <span className="text-xs text-white">Sound On</span>
-          </>
-        )}
-      </button>
+          )}
+        </IconCrossfade>
+        <span className={`text-xs ${isMuted ? 'text-neutral-300' : 'text-white'}`}>
+          {isMuted ? 'Sound Off' : 'Sound On'}
+        </span>
+      </motion.button>
     </section>
   );
 }

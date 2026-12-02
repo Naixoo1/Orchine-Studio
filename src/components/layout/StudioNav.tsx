@@ -4,6 +4,9 @@ import React from 'react';
 import Link from 'next/link';
 import { useStudioStore } from '@/store/useStudioStore';
 import { ShoppingBag, Volume2, VolumeX } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { IconCrossfade } from '@/components/motion/MotionPrimitives';
+import { TACTILE_PILL_MOTION } from '@/lib/motion';
 
 export function StudioNav() {
   const cart = useStudioStore((state) => state.cart);
@@ -46,25 +49,29 @@ export function StudioNav() {
       {/* Actions: Ambient Audio + Bag Trigger */}
       <div className="flex items-center space-x-3">
         {/* Ambient Sound Toggle */}
-        <button
+        <motion.button
+          whileTap={TACTILE_PILL_MOTION.whileTap}
           onClick={toggleAudio}
-          className="p-2 rounded-full glass-pill hover:text-brand-ecru text-brand-sand/60 transition-colors"
+          className="p-2 rounded-full glass-pill hover:text-brand-ecru text-brand-sand/60 transition-colors cursor-pointer"
           title={isAudioMuted ? 'Unmute forest breeze ambience' : 'Mute ambience'}
         >
-          {isAudioMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-botanical-marigold" />}
-        </button>
+          <IconCrossfade activeKey={isAudioMuted ? 'muted' : 'unmuted'}>
+            {isAudioMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-botanical-marigold" />}
+          </IconCrossfade>
+        </motion.button>
 
         {/* Slide-over Bag Trigger */}
-        <button
+        <motion.button
+          whileTap={TACTILE_PILL_MOTION.whileTap}
           onClick={toggleBag}
-          className="glass-pill hover:bg-white/10 transition-all py-1.5 px-3.5 rounded-full flex items-center space-x-2 text-xs uppercase tracking-wider text-brand-ecru"
+          className="glass-pill hover:bg-white/10 transition-colors py-1.5 px-3.5 rounded-full flex items-center space-x-2 text-xs uppercase tracking-wider text-brand-ecru cursor-pointer"
         >
           <ShoppingBag className="w-3.5 h-3.5 text-botanical-marigold" />
           <span>Bag</span>
           <span className="w-4 h-4 rounded-full bg-botanical-marigold text-brand-noir font-mono text-[10px] flex items-center justify-center font-bold">
             {totalItems}
           </span>
-        </button>
+        </motion.button>
       </div>
     </header>
   );

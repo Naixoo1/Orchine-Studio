@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { StudioHeader } from '@/components/layout/StudioHeader';
 import { TransparentOrchelliaVideo } from '@/components/orchellia/TransparentOrchelliaVideo';
 import { ArrowRight } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { EASE_OUT_CRISP, TACTILE_PILL_MOTION } from '@/lib/motion';
 
 export default function LobbyPage() {
   const router = useRouter();
@@ -81,22 +83,29 @@ export default function LobbyPage() {
 
       {/* Main Stage: Split Editorial Intro + Orchéllia Companion */}
       <div className="flex-1 max-w-6xl mx-auto w-full px-6 sm:px-10 flex flex-col md:flex-row items-center justify-between gap-10 relative z-10 py-8 sm:py-12">
-        <div className="max-w-lg text-left">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.42, ease: EASE_OUT_CRISP }}
+          className="max-w-lg text-left"
+        >
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-serif font-medium text-white tracking-tight leading-tight mb-4">
             Meet Orchéllia
           </h1>
           <p className="text-sm sm:text-base text-neutral-300 font-sans leading-relaxed mb-8">
             Voice guide and botanical curator for Orchiné Studio. Ask about any scarf motif, inspect fabric weaves in 3D, or launch a guided tour across the collection.
           </p>
-          <button
+          <motion.button
+            whileHover={TACTILE_PILL_MOTION.whileHover}
+            whileTap={TACTILE_PILL_MOTION.whileTap}
             onClick={handleEnterStudio}
             disabled={isTransitioning}
             className="px-8 py-3.5 rounded-full bg-white text-[#121214] font-sans font-semibold text-sm hover:bg-neutral-200 transition-colors inline-flex items-center space-x-2 cursor-pointer"
           >
             <span>{isTransitioning ? 'Entering Atelier…' : 'Enter Atelier'}</span>
             <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
+          </motion.button>
+        </motion.div>
 
         <div className="relative w-[260px] sm:w-[340px] md:w-[400px] aspect-square flex items-center justify-center flex-shrink-0">
           <TransparentOrchelliaVideo
