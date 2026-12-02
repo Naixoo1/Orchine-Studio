@@ -33,10 +33,19 @@ import {
 } from 'lucide-react';
 import { StylingGuideModal } from '@/components/styling/StylingGuideModal';
 import { TransparentOrchelliaVideo } from './TransparentOrchelliaVideo';
+import {
+  splitSpeechWords,
+  sanitizeForSpeech,
+  computeWordCountFromProgress,
+  computeWordCountFromCharIndex,
+  estimateSpeechDurationMs,
+  selectPreferredEnglishVoice,
+} from './voiceSync';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
+  meta?: string;
 }
 
 interface ToolCall {
@@ -275,6 +284,7 @@ export function OrchelliaPet() {
   const [isChatLoading, setIsChatLoading] = useState(false);
   const [isVoicePlaying, setIsVoicePlaying] = useState(false);
   const [isVoiceLoading, setIsVoiceLoading] = useState(false);
+  const [isVoiceMuted, setIsVoiceMuted] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
 
   // Push-to-Talk Mic State
@@ -285,6 +295,20 @@ export function OrchelliaPet() {
   const [selectionPill, setSelectionPill] = useState<SelectionPillState | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const rafIdRef = useRef<number | null>(null);
+  const speechSessionRef = useRef<number>(0);
+  const isVoiceMutedRef = useRef<boolean>(false);
+  const openAiTtsUnavailableRef = useRef<boolean>(false);
+  const stepSpeechCompletedRef = useRef<boolean>(false);
+  const tourAdvanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dockReturnTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isTourActiveRef = useRef<boolean>(false);
+  const isTourPausedRef = useRef<boolean>(false);
+  const tourStepsRef = useRef<WalkthroughStep[]>([]);
+  const tourStepIndexRef = useRef<number>(0);
+  const flightTargetRef = useRef<FlightWaypoint | null>(null);
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
   const chatInputRef = useRef<HTMLInputElement | null>(null);
   const streamIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -373,21 +397,86 @@ export function OrchelliaPet() {
     return () => clearInterval(timer);
   }, [pathname, highlightUI, setZoom]);
 
-  // Clean up audio and intervals on unmount
+  // Keep mutable refs synchronized for async audio & tour callbacks
+  useEffect(() => {
+    isTourActiveRef.current = isTourActive;
+  }, [isTourActive]);
+
+  useEffect(() => {
+    isTourPausedRef.current = isTourPaused;
+  }, [isTourPaused]);
+
+  useEffect(() => {
+    tourStepsRef.current = tourSteps;
+  }, [tourSteps]);
+
+  useEffect(() => {
+    tourStepIndexRef.current = tourStepIndex;
+  }, [tourStepIndex]);
+
+  useEffect(() => {
+    flightTargetRef.current = flightTarget;
+  }, [flightTarget]);
+
+  const stopActiveSpeech = useCallback(() => {
+    speechSessionRef.current += 1;
+
+    if (rafIdRef.current !== null) {
+      cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
+    }
+    if (streamIntervalRef.current) {
+      clearInterval(streamIntervalRef.current);
+      streamIntervalRef.current = null;
+    }
+    if (tourAdvanceTimerRef.current) {
+      clearTimeout(tourAdvanceTimerRef.current);
+      tourAdvanceTimerRef.current = null;
+    }
+    if (dockReturnTimerRef.current) {
+      clearTimeout(dockReturnTimerRef.current);
+      dockReturnTimerRef.current = null;
+    }
+
+    if (audioRef.current) {
+      const a = audioRef.current;
+      a.onloadedmetadata = null;
+      a.onended = null;
+      a.onerror = null;
+      a.ontimeupdate = null;
+      a.pause();
+      audioRef.current = null;
+    }
+
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      if (utteranceRef.current) {
+        utteranceRef.current.onstart = null;
+        utteranceRef.current.onboundary = null;
+        utteranceRef.current.onend = null;
+        utteranceRef.current.onerror = null;
+        utteranceRef.current = null;
+      }
+      window.speechSynthesis.cancel();
+    }
+
+    setIsVoicePlaying(false);
+    setIsVoiceLoading(false);
+  }, []);
+
+  // Clean up audio, speech synthesis, and timers on unmount
   useEffect(() => {
     return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
+      stopActiveSpeech();
       if (recognitionRef.current) {
         recognitionRef.current.abort();
       }
-      if (streamIntervalRef.current) {
-        clearInterval(streamIntervalRef.current);
-      }
     };
-  }, []);
+  }, [stopActiveSpeech]);
 
   // Listen for Text Selections anywhere on the page
   useEffect(() => {
@@ -507,137 +596,425 @@ export function OrchelliaPet() {
     [pathname, router, selectScarf, highlightUI, setZoom]
   );
 
-  // Audio-Paced Word Streaming Engine
-  const streamWordsSynchronizedWithVoice = useCallback(
-    async (fullText: string, audioBlobUrl: string | null) => {
-      const words = fullText.split(' ');
-      if (words.length === 0) return;
+  // Fetch OpenAI Sol Voice audio blob; remember 401 state so offline/preview sessions jump straight to Web Speech
+  const fetchSolAudioUrl = useCallback(async (text: string): Promise<string | null> => {
+    if (isVoiceMutedRef.current || openAiTtsUnavailableRef.current) return null;
+    const spoken = sanitizeForSpeech(text);
+    if (!spoken) return null;
 
-      if (streamIntervalRef.current) {
-        clearInterval(streamIntervalRef.current);
+    try {
+      setIsVoiceLoading(true);
+      const res = await fetch('/api/orchellia/voice', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: spoken }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        if (res.status === 401 || err.error === 'OPENAI_API_KEY_REQUIRED') {
+          openAiTtsUnavailableRef.current = true;
+          setVoiceNotice('Atelier Voice: Browser speech active (add OPENAI_API_KEY for Sol Voice).');
+        }
+        return null;
       }
 
-      setMessages((prev) => [...prev, { role: 'assistant', content: '' }]);
+      const blob = await res.blob();
+      return URL.createObjectURL(blob);
+    } catch {
+      return null;
+    } finally {
+      setIsVoiceLoading(false);
+    }
+  }, []);
 
-      if (audioBlobUrl) {
-        if (audioRef.current) {
-          audioRef.current.pause();
+  // Unified Coordinator: triggers showcase actions, spoken audio, and word-synced chat reveal in ONE move
+  const presentCoordinatedResponse = useCallback(
+    async (options: {
+      text: string;
+      meta?: string;
+      preFetchedAudioUrl?: string | null;
+      skipFetch?: boolean;
+      appendMessage?: boolean;
+      onStartPresentation?: () => void;
+      onSpeechComplete?: () => void;
+    }) => {
+      const {
+        text,
+        meta,
+        preFetchedAudioUrl,
+        skipFetch = false,
+        appendMessage = true,
+        onStartPresentation,
+        onSpeechComplete,
+      } = options;
+
+      stopActiveSpeech();
+      const sessionId = speechSessionRef.current;
+      stepSpeechCompletedRef.current = false;
+
+      const words = splitSpeechWords(text);
+      const spokenText = sanitizeForSpeech(text);
+
+      if (words.length === 0) {
+        onStartPresentation?.();
+        stepSpeechCompletedRef.current = true;
+        onSpeechComplete?.();
+        return;
+      }
+
+      let audioUrl: string | null = preFetchedAudioUrl ?? null;
+      if (!audioUrl && !skipFetch && !isVoiceMutedRef.current && !openAiTtsUnavailableRef.current) {
+        audioUrl = await fetchSolAudioUrl(text);
+        if (speechSessionRef.current !== sessionId) {
+          if (audioUrl) URL.revokeObjectURL(audioUrl);
+          return;
         }
+      }
 
-        const audio = new Audio(audioBlobUrl);
+      let presentationStarted = false;
+      const startPresentationOnce = (initialWords = 1) => {
+        if (presentationStarted || speechSessionRef.current !== sessionId) return;
+        presentationStarted = true;
+        onStartPresentation?.();
+        if (appendMessage) {
+          const seed = words.slice(0, Math.min(words.length, initialWords)).join(' ');
+          setMessages((prev) => [...prev, { role: 'assistant', content: seed, meta }]);
+        }
+      };
+
+      let highestRevealed = 0;
+      const revealUpTo = (count: number) => {
+        if (!appendMessage || speechSessionRef.current !== sessionId) return;
+        const clamped = Math.min(words.length, Math.max(highestRevealed, count));
+        if (clamped <= highestRevealed) return;
+        highestRevealed = clamped;
+        const nextContent = words.slice(0, clamped).join(' ');
+        setMessages((prev) => {
+          const next = [...prev];
+          if (next.length > 0 && next[next.length - 1].role === 'assistant') {
+            next[next.length - 1] = { ...next[next.length - 1], content: nextContent };
+          }
+          return next;
+        });
+      };
+
+      const finishCoordinatedStep = (keepFullReveal = true) => {
+        if (speechSessionRef.current !== sessionId) return;
+        if (rafIdRef.current !== null) {
+          cancelAnimationFrame(rafIdRef.current);
+          rafIdRef.current = null;
+        }
+        if (streamIntervalRef.current) {
+          clearInterval(streamIntervalRef.current);
+          streamIntervalRef.current = null;
+        }
+        if (keepFullReveal && appendMessage) {
+          revealUpTo(words.length);
+        }
+        setIsVoicePlaying(false);
+        setPetActionState('idle');
+        stepSpeechCompletedRef.current = true;
+        onSpeechComplete?.();
+      };
+
+      const runTimedTextReveal = (isMutedMode: boolean) => {
+        if (speechSessionRef.current !== sessionId) return;
+        startPresentationOnce(Math.min(2, words.length));
+        setIsVoicePlaying(false);
+        setPetActionState(isMutedMode ? 'inspecting' : 'speaking');
+
+        const stepIntervalMs = isTourActiveRef.current
+          ? Math.max(55, Math.min(130, Math.round(estimateSpeechDurationMs(text) / Math.max(1, words.length))))
+          : 42;
+        let currentIdx = Math.min(2, words.length);
+
+        streamIntervalRef.current = setInterval(() => {
+          if (speechSessionRef.current !== sessionId) return;
+          currentIdx += 1;
+          revealUpTo(currentIdx);
+          if (currentIdx >= words.length) {
+            finishCoordinatedStep(true);
+          }
+        }, stepIntervalMs);
+      };
+
+      // 1. Primary Engine: OpenAI Sol Voice synced frame-by-frame to audio.currentTime
+      if (audioUrl && !isVoiceMutedRef.current) {
+        audioUrlRef.current = audioUrl;
+        const audio = new Audio(audioUrl);
         audioRef.current = audio;
 
-        let audioDuration = 0;
+        let loadedDuration = 0;
         await new Promise<void>((resolve) => {
           audio.onloadedmetadata = () => {
-            audioDuration = audio.duration;
+            loadedDuration = Number.isFinite(audio.duration) ? audio.duration : 0;
             resolve();
           };
           audio.onerror = () => resolve();
-          setTimeout(resolve, 350);
+          setTimeout(resolve, 450);
         });
 
-        const totalDurationSec = audioDuration > 0 ? audioDuration : words.length * 0.35;
-        const intervalMs = Math.max(35, (totalDurationSec * 1000) / words.length);
+        if (speechSessionRef.current !== sessionId) {
+          return;
+        }
 
-        setPetActionState('speaking');
-        setIsVoicePlaying(true);
-        audio.play().catch(() => {});
+        try {
+          await audio.play();
+          if (speechSessionRef.current !== sessionId) return;
 
-        audio.onended = () => {
-          setIsVoicePlaying(false);
-          setTimeout(() => {
-            setPetActionState('idle');
-            if (flightTarget) {
-              setTimeout(returnToDock, 2000);
+          startPresentationOnce(1);
+          highestRevealed = 1;
+          setPetActionState('speaking');
+          setIsVoicePlaying(true);
+
+          const durationSec =
+            loadedDuration > 0
+              ? loadedDuration
+              : Number.isFinite(audio.duration) && audio.duration > 0
+              ? audio.duration
+              : Math.max(1.6, estimateSpeechDurationMs(text) / 1000);
+
+          const syncAudioFrame = () => {
+            if (speechSessionRef.current !== sessionId) return;
+            if (!audio.paused && !audio.ended) {
+              const activeDuration =
+                Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : durationSec;
+              const ratio = activeDuration > 0 ? audio.currentTime / activeDuration : 0;
+              const nextCount = Math.max(1, computeWordCountFromProgress(ratio, words.length));
+              revealUpTo(nextCount);
             }
-          }, 350);
-          URL.revokeObjectURL(audioBlobUrl);
+            if (!audio.ended) {
+              rafIdRef.current = requestAnimationFrame(syncAudioFrame);
+            }
+          };
+
+          audio.ontimeupdate = () => {
+            if (speechSessionRef.current !== sessionId || audio.ended) return;
+            const activeDuration =
+              Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : durationSec;
+            if (activeDuration > 0) {
+              revealUpTo(computeWordCountFromProgress(audio.currentTime / activeDuration, words.length));
+            }
+          };
+
+          audio.onended = () => {
+            if (speechSessionRef.current !== sessionId) return;
+            if (audioUrlRef.current) {
+              URL.revokeObjectURL(audioUrlRef.current);
+              audioUrlRef.current = null;
+            }
+            audioRef.current = null;
+            finishCoordinatedStep(true);
+          };
+
+          audio.onerror = () => {
+            if (speechSessionRef.current !== sessionId) return;
+            if (audioUrlRef.current) {
+              URL.revokeObjectURL(audioUrlRef.current);
+              audioUrlRef.current = null;
+            }
+            audioRef.current = null;
+            finishCoordinatedStep(true);
+          };
+
+          rafIdRef.current = requestAnimationFrame(syncAudioFrame);
+          return;
+        } catch {
+          if (audioUrlRef.current) {
+            URL.revokeObjectURL(audioUrlRef.current);
+            audioUrlRef.current = null;
+          }
+          audioRef.current = null;
+          // Fall seamlessly into Browser Web Speech API below
+        }
+      }
+
+      // 2. Fallback Engine: Browser Web Speech API with native word-boundary + progress pacing
+      const canUseWebSpeech =
+        !isVoiceMutedRef.current &&
+        typeof window !== 'undefined' &&
+        'speechSynthesis' in window &&
+        typeof SpeechSynthesisUtterance !== 'undefined';
+
+      if (canUseWebSpeech && spokenText) {
+        const utterance = new SpeechSynthesisUtterance(spokenText);
+        utteranceRef.current = utterance;
+        const preferredVoice = selectPreferredEnglishVoice(window.speechSynthesis.getVoices());
+        if (preferredVoice) {
+          utterance.voice = preferredVoice;
+          utterance.lang = preferredVoice.lang;
+        } else {
+          utterance.lang = 'en-US';
+        }
+        utterance.rate = 0.98;
+        utterance.pitch = 1.02;
+
+        let speechStarted = false;
+        let receivedBoundary = false;
+        let startedAtMs = performance.now();
+        const estDurationMs = estimateSpeechDurationMs(spokenText);
+
+        const tickSpeechProgress = () => {
+          if (speechSessionRef.current !== sessionId) return;
+          if (!receivedBoundary && !isTourPausedRef.current) {
+            const elapsed = performance.now() - startedAtMs;
+            const ratio = estDurationMs > 0 ? Math.min(0.96, elapsed / estDurationMs) : 1;
+            revealUpTo(Math.max(1, computeWordCountFromProgress(ratio, words.length)));
+          }
+          if (speechStarted && utteranceRef.current === utterance) {
+            rafIdRef.current = requestAnimationFrame(tickSpeechProgress);
+          }
         };
 
-        let currentWordIndex = 0;
-        streamIntervalRef.current = setInterval(() => {
-          currentWordIndex++;
-          const currentContent = words.slice(0, currentWordIndex).join(' ');
-
-          setMessages((prev) => {
-            const next = [...prev];
-            if (next.length > 0 && next[next.length - 1].role === 'assistant') {
-              next[next.length - 1] = { role: 'assistant', content: currentContent };
-            }
-            return next;
-          });
-
-          if (currentWordIndex >= words.length && streamIntervalRef.current) {
-            clearInterval(streamIntervalRef.current);
+        const safetyFallbackTimer = setTimeout(() => {
+          if (speechSessionRef.current !== sessionId || speechStarted) return;
+          if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+            window.speechSynthesis.cancel();
+            utteranceRef.current = null;
+            runTimedTextReveal(false);
           }
-        }, intervalMs);
-      } else {
-        setPetActionState('speaking');
-        let currentWordIndex = 0;
-        const intervalMs = 35;
+        }, 650);
 
-        streamIntervalRef.current = setInterval(() => {
-          currentWordIndex += 2;
-          const currentContent = words.slice(0, currentWordIndex).join(' ');
+        utterance.onstart = () => {
+          clearTimeout(safetyFallbackTimer);
+          if (speechSessionRef.current !== sessionId) return;
+          speechStarted = true;
+          startedAtMs = performance.now();
+          startPresentationOnce(1);
+          highestRevealed = 1;
+          setPetActionState('speaking');
+          setIsVoicePlaying(true);
+          rafIdRef.current = requestAnimationFrame(tickSpeechProgress);
+        };
 
-          setMessages((prev) => {
-            const next = [...prev];
-            if (next.length > 0 && next[next.length - 1].role === 'assistant') {
-              next[next.length - 1] = { role: 'assistant', content: currentContent };
+        utterance.onboundary = (event) => {
+          if (speechSessionRef.current !== sessionId) return;
+          if (typeof event.charIndex === 'number' && event.charIndex >= 0) {
+            receivedBoundary = true;
+            if (!speechStarted) {
+              speechStarted = true;
+              startPresentationOnce(1);
+              setPetActionState('speaking');
+              setIsVoicePlaying(true);
             }
-            return next;
-          });
-
-          if (currentWordIndex >= words.length) {
-            if (streamIntervalRef.current) {
-              clearInterval(streamIntervalRef.current);
-            }
-            setPetActionState('idle');
-            if (flightTarget) {
-              setTimeout(returnToDock, 2200);
-            }
+            const nextCount = computeWordCountFromCharIndex(
+              spokenText,
+              event.charIndex,
+              typeof event.charLength === 'number' ? event.charLength : 0
+            );
+            revealUpTo(nextCount);
           }
-        }, intervalMs);
+        };
+
+        utterance.onend = () => {
+          clearTimeout(safetyFallbackTimer);
+          if (speechSessionRef.current !== sessionId) return;
+          speechStarted = false;
+          utteranceRef.current = null;
+          finishCoordinatedStep(true);
+        };
+
+        utterance.onerror = (event) => {
+          clearTimeout(safetyFallbackTimer);
+          if (speechSessionRef.current !== sessionId) return;
+          const errCode = (event as SpeechSynthesisErrorEvent).error;
+          speechStarted = false;
+          utteranceRef.current = null;
+          if (errCode === 'canceled' || errCode === 'interrupted') {
+            return;
+          }
+          if (errCode === 'not-allowed') {
+            setVoiceNotice('Browser paused auto-audio — click Play voice to hear narration.');
+          }
+          runTimedTextReveal(false);
+        };
+
+        try {
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(utterance);
+          return;
+        } catch {
+          clearTimeout(safetyFallbackTimer);
+          utteranceRef.current = null;
+        }
       }
+
+      // 3. Silent / Muted Coordinated Reveal
+      runTimedTextReveal(isVoiceMutedRef.current);
     },
-    [flightTarget, returnToDock]
+    [stopActiveSpeech, fetchSolAudioUrl]
   );
 
-  // Execute a specific walkthrough step synchronously (navigating + syncing 3D/store + announcing)
+  // Execute a single walkthrough step synchronously (navigation + 3D + highlight + spoken word sync in one move)
   const applyWalkthroughStep = useCallback(
     (step: WalkthroughStep, stepIndex: number, total: number) => {
-      if (step.scarfId) selectScarf(step.scarfId);
-      if (step.storeMedia !== undefined) setStoreMedia(step.storeMedia);
-      if (step.viewPreset) set3DView(step.viewPreset);
-      if (!step.highlightId) clearUIHighlight();
+      const metaLabel = `Tour ${stepIndex + 1}/${total} · ${step.title}`;
 
-      navigateAndFocus(step.route, {
-        scarfId: step.scarfId,
-        sectionId: step.sectionId,
-        highlightId: step.highlightId,
-        highlightText: step.highlightText,
-      });
+      presentCoordinatedResponse({
+        text: step.narration,
+        meta: metaLabel,
+        onStartPresentation: () => {
+          if (step.scarfId) selectScarf(step.scarfId);
+          if (step.storeMedia !== undefined) setStoreMedia(step.storeMedia);
+          if (step.viewPreset) set3DView(step.viewPreset);
+          if (!step.highlightId) clearUIHighlight();
 
-      const announcement = `Tour Step ${stepIndex + 1} of ${total}: ${step.title}. ${step.narration}`;
-      setTourAnnouncement(announcement);
-      setFlightTarget({ x: 0, y: 0, label: step.title, targetId: step.id });
-      setPetActionState('inspecting');
+          navigateAndFocus(step.route, {
+            scarfId: step.scarfId,
+            sectionId: step.sectionId,
+            highlightId: step.highlightId,
+            highlightText: step.highlightText,
+          });
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'assistant',
-          content: `[${stepIndex + 1}/${total} · ${step.title}] ${step.narration}`,
+          setTourAnnouncement(`Tour Step ${stepIndex + 1} of ${total}: ${step.title}. ${step.narration}`);
+          setFlightTarget({ x: 0, y: 0, label: step.title, targetId: step.id });
+          setPetActionState('speaking');
         },
-      ]);
+        onSpeechComplete: () => {
+          if (!isTourActiveRef.current || isTourPausedRef.current) return;
+          const pauseBeforeNextMs = isVoiceMutedRef.current ? 1500 : 950;
+          tourAdvanceTimerRef.current = setTimeout(() => {
+            if (!isTourActiveRef.current || isTourPausedRef.current) return;
+            const steps = tourStepsRef.current;
+            const nextIndex = stepIndex + 1;
+            if (nextIndex >= steps.length) {
+              isTourActiveRef.current = false;
+              setIsTourActive(false);
+              setIsTourPaused(false);
+              clearUIHighlight();
+              setFlightTarget(null);
+              setPetActionState('delighted');
+              setTourAnnouncement('Guided walkthrough complete.');
+              presentCoordinatedResponse({
+                text: 'That completes our full walkthrough of Orchiné Studio. Ask me anytime if you want to revisit Floravé, Sylvéa, Floriellé, Naturéa, or inspect any section in 3D.',
+                meta: 'Walkthrough Complete',
+              });
+              return;
+            }
+            setTourStepIndex(nextIndex);
+            applyWalkthroughStep(steps[nextIndex], nextIndex, steps.length);
+          }, pauseBeforeNextMs);
+        },
+      });
     },
-    [selectScarf, setStoreMedia, set3DView, clearUIHighlight, navigateAndFocus]
+    [
+      presentCoordinatedResponse,
+      selectScarf,
+      setStoreMedia,
+      set3DView,
+      clearUIHighlight,
+      navigateAndFocus,
+    ]
   );
 
   const startWalkthrough = useCallback(
     (scope: 'full' | 'collection' | 'craft' = 'full') => {
       const steps = buildWalkthroughSteps(scope);
+      tourStepsRef.current = steps;
+      tourStepIndexRef.current = 0;
+      isTourActiveRef.current = true;
+      isTourPausedRef.current = false;
       setTourSteps(steps);
       setTourStepIndex(0);
       setIsTourActive(true);
@@ -649,53 +1026,126 @@ export function OrchelliaPet() {
   );
 
   const stopWalkthrough = useCallback(() => {
+    stopActiveSpeech();
+    isTourActiveRef.current = false;
+    isTourPausedRef.current = false;
+    tourStepsRef.current = [];
+    tourStepIndexRef.current = 0;
     setIsTourActive(false);
     setIsTourPaused(false);
     setTourSteps([]);
     setTourStepIndex(0);
     setTourAnnouncement('Guided walkthrough ended.');
     returnToDock();
-  }, [returnToDock]);
+  }, [stopActiveSpeech, returnToDock]);
 
   const jumpToWalkthroughStep = useCallback(
     (nextIndex: number) => {
-      if (tourSteps.length === 0) return;
-      if (nextIndex >= tourSteps.length) {
+      const steps = tourStepsRef.current;
+      if (steps.length === 0) return;
+
+      if (nextIndex >= steps.length) {
+        stopActiveSpeech();
+        isTourActiveRef.current = false;
+        isTourPausedRef.current = false;
         setIsTourActive(false);
         setIsTourPaused(false);
         clearUIHighlight();
         setFlightTarget(null);
         setPetActionState('delighted');
         setTourAnnouncement('Guided walkthrough complete.');
-        setMessages((prev) => [
-          ...prev,
-          {
-            role: 'assistant',
-            content:
-              'That completes our full walkthrough of Orchiné Studio. Ask me anytime if you want to revisit Floravé, Sylvéa, Floriellé, Naturéa, or inspect any section in 3D.',
-          },
-        ]);
+        presentCoordinatedResponse({
+          text: 'That completes our full walkthrough of Orchiné Studio. Ask me anytime if you want to revisit Floravé, Sylvéa, Floriellé, Naturéa, or inspect any section in 3D.',
+          meta: 'Walkthrough Complete',
+        });
         return;
       }
+
       const clamped = Math.max(0, nextIndex);
+      tourStepIndexRef.current = clamped;
+      isTourPausedRef.current = false;
+      setIsTourPaused(false);
       setTourStepIndex(clamped);
-      applyWalkthroughStep(tourSteps[clamped], clamped, tourSteps.length);
+      applyWalkthroughStep(steps[clamped], clamped, steps.length);
     },
-    [tourSteps, applyWalkthroughStep, clearUIHighlight]
+    [stopActiveSpeech, applyWalkthroughStep, clearUIHighlight, presentCoordinatedResponse]
   );
 
-  // Automatic Tour Step Timer when Tour is running & unpaused
-  useEffect(() => {
-    if (!isTourActive || isTourPaused || tourSteps.length === 0) return;
-    const currentStep = tourSteps[tourStepIndex];
-    if (!currentStep) return;
+  const toggleTourPause = useCallback(() => {
+    const nextPaused = !isTourPausedRef.current;
+    isTourPausedRef.current = nextPaused;
+    setIsTourPaused(nextPaused);
 
-    const timer = setTimeout(() => {
-      jumpToWalkthroughStep(tourStepIndex + 1);
-    }, currentStep.durationMs);
+    if (nextPaused) {
+      if (tourAdvanceTimerRef.current) {
+        clearTimeout(tourAdvanceTimerRef.current);
+        tourAdvanceTimerRef.current = null;
+      }
+      if (audioRef.current && !audioRef.current.paused) {
+        audioRef.current.pause();
+      }
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.speaking) {
+        window.speechSynthesis.pause();
+      }
+      setIsVoicePlaying(false);
+      setPetActionState('idle');
+    } else {
+      if (stepSpeechCompletedRef.current) {
+        jumpToWalkthroughStep(tourStepIndexRef.current + 1);
+        return;
+      }
+      if (audioRef.current && audioRef.current.paused && !audioRef.current.ended) {
+        audioRef.current.play().catch(() => {});
+        setIsVoicePlaying(true);
+        setPetActionState('speaking');
+      } else if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+        setIsVoicePlaying(true);
+        setPetActionState('speaking');
+      }
+    }
+  }, [jumpToWalkthroughStep]);
 
-    return () => clearTimeout(timer);
-  }, [isTourActive, isTourPaused, tourSteps, tourStepIndex, jumpToWalkthroughStep]);
+  const toggleVoiceMute = useCallback(() => {
+    const nextMuted = !isVoiceMutedRef.current;
+    isVoiceMutedRef.current = nextMuted;
+    setIsVoiceMuted(nextMuted);
+
+    if (nextMuted) {
+      // Silence audio immediately; finish revealing active assistant bubble & preserve tour cadence cleanly
+      const wasTourRunning = isTourActiveRef.current && !isTourPausedRef.current;
+      stopActiveSpeech();
+      setMessages((prev) => {
+        if (prev.length === 0) return prev;
+        const last = prev[prev.length - 1];
+        if (last.role === 'assistant' && isTourActiveRef.current) {
+          const activeStep = tourStepsRef.current[tourStepIndexRef.current];
+          if (activeStep && last.content !== activeStep.narration) {
+            const next = [...prev];
+            next[next.length - 1] = { ...last, content: activeStep.narration };
+            return next;
+          }
+        }
+        return prev;
+      });
+      setPetActionState('idle');
+
+      if (wasTourRunning) {
+        stepSpeechCompletedRef.current = true;
+        tourAdvanceTimerRef.current = setTimeout(() => {
+          if (isTourActiveRef.current && !isTourPausedRef.current) {
+            jumpToWalkthroughStep(tourStepIndexRef.current + 1);
+          }
+        }, 1600);
+      }
+    } else if (isTourActiveRef.current && !isTourPausedRef.current) {
+      // Replay current tour stop aloud immediately when unmuted during tour
+      const activeStep = tourStepsRef.current[tourStepIndexRef.current];
+      if (activeStep) {
+        applyWalkthroughStep(activeStep, tourStepIndexRef.current, tourStepsRef.current.length);
+      }
+    }
+  }, [stopActiveSpeech, jumpToWalkthroughStep, applyWalkthroughStep]);
 
   // Execute Tool Calls returned from Orchéllia
   const executeToolCalls = useCallback(
@@ -867,6 +1317,8 @@ export function OrchelliaPet() {
       const trimmed = text.trim();
       if (!trimmed || isChatLoading) return;
 
+      stopActiveSpeech();
+
       const newMessages: ChatMessage[] = [...messages, { role: 'user', content: trimmed }];
       setMessages(newMessages);
       setInputText('');
@@ -889,58 +1341,45 @@ export function OrchelliaPet() {
         const replyMessage =
           data.message || 'I am here with you in the atelier. What shall we explore next?';
 
-        const didStartWalkthrough =
-          Array.isArray(data.toolCalls) &&
-          data.toolCalls.some((t: ToolCall) => t.name === 'start_walkthrough');
+        const toolCalls: ToolCall[] = Array.isArray(data.toolCalls) ? data.toolCalls : [];
+        const walkthroughTool = toolCalls.find((t) => t.name === 'start_walkthrough');
 
-        if (data.toolCalls && Array.isArray(data.toolCalls)) {
-          executeToolCalls(data.toolCalls);
+        if (walkthroughTool) {
+          setIsChatLoading(false);
+          const rawScope = walkthroughTool.arguments?.scope;
+          const scope: 'full' | 'collection' | 'craft' =
+            rawScope === 'collection' || rawScope === 'craft' ? rawScope : 'full';
+          startWalkthrough(scope);
+          return;
         }
 
-        // Pre-fetch Voice Audio unless tour immediately emits structured step narrations
-        let audioBlobUrl: string | null = null;
-        if (!didStartWalkthrough) {
-          try {
-            setIsVoiceLoading(true);
-            const voiceRes = await fetch('/api/orchellia/voice', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ text: replyMessage }),
-            });
-
-            if (voiceRes.ok) {
-              const blob = await voiceRes.blob();
-              audioBlobUrl = URL.createObjectURL(blob);
-            } else {
-              const err = await voiceRes.json().catch(() => ({}));
-              if (err.error === 'OPENAI_API_KEY_REQUIRED') {
-                setVoiceNotice('Atelier Preview: Add OPENAI_API_KEY in .env.local to stream Sol voice.');
-              }
-            }
-          } catch (vErr) {
-            console.warn('Voice generation warning:', vErr);
-          } finally {
-            setIsVoiceLoading(false);
-          }
-        }
-
+        // Pre-fetch OpenAI Sol Voice while still composing so showcase action, voice, and word stream fire together
+        const audioBlobUrl = await fetchSolAudioUrl(replyMessage);
         setIsChatLoading(false);
 
-        if (!didStartWalkthrough) {
-          await streamWordsSynchronizedWithVoice(replyMessage, audioBlobUrl);
-        }
+        await presentCoordinatedResponse({
+          text: replyMessage,
+          preFetchedAudioUrl: audioBlobUrl,
+          skipFetch: true,
+          onStartPresentation: () => {
+            if (toolCalls.length > 0) {
+              executeToolCalls(toolCalls);
+            }
+          },
+          onSpeechComplete: () => {
+            if (flightTargetRef.current && !isTourActiveRef.current) {
+              dockReturnTimerRef.current = setTimeout(returnToDock, 2000);
+            }
+          },
+        });
       } catch (err) {
         console.error('Chat error:', err);
         setIsChatLoading(false);
         setPetActionState('idle');
-        setMessages((prev) => [
-          ...prev,
-          {
-            role: 'assistant',
-            content:
-              'The atelier breeze softened for a moment. Floravé ($285), Sylvéa ($295), Floriellé ($320), and Naturéa ($310) remain ready in the 3D Store—or ask for a full walkthrough.',
-          },
-        ]);
+        await presentCoordinatedResponse({
+          text: 'The atelier breeze softened for a moment. Floravé ($285), Sylvéa ($295), Floriellé ($320), and Naturéa ($310) remain ready in the 3D Store—or ask for a full walkthrough.',
+          skipFetch: true,
+        });
       }
     },
     [
@@ -948,76 +1387,36 @@ export function OrchelliaPet() {
       isChatLoading,
       pathname,
       activeScarfId,
+      stopActiveSpeech,
+      startWalkthrough,
+      fetchSolAudioUrl,
+      presentCoordinatedResponse,
       executeToolCalls,
-      streamWordsSynchronizedWithVoice,
+      returnToDock,
     ]
   );
 
-  const handlePlayVoiceOnDemand = async (textToSpeak: string) => {
-    if (isVoicePlaying) {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        setIsVoicePlaying(false);
-        setPetActionState('idle');
-      }
-      return;
-    }
-
-    try {
-      setIsVoiceLoading(true);
-      setVoiceNotice(null);
-      setPetActionState('speaking');
-
-      const res = await fetch('/api/orchellia/voice', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: textToSpeak }),
-      });
-
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        if (err.error === 'OPENAI_API_KEY_REQUIRED') {
-          setVoiceNotice('Atelier Preview: Add OPENAI_API_KEY in .env.local for Sol Voice playback.');
-        } else {
-          setVoiceNotice('Unable to stream voice right now.');
-        }
-        setIsVoiceLoading(false);
+  const handlePlayVoiceOnDemand = useCallback(
+    async (textToSpeak: string) => {
+      if (isVoicePlaying) {
+        stopActiveSpeech();
         setPetActionState('idle');
         return;
       }
 
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-
-      if (audioRef.current) {
-        audioRef.current.pause();
+      if (isVoiceMutedRef.current) {
+        isVoiceMutedRef.current = false;
+        setIsVoiceMuted(false);
       }
 
-      const audio = new Audio(url);
-      audioRef.current = audio;
-
-      audio.onended = () => {
-        setIsVoicePlaying(false);
-        setPetActionState('idle');
-        URL.revokeObjectURL(url);
-      };
-
-      audio.onerror = () => {
-        setIsVoicePlaying(false);
-        setPetActionState('idle');
-        URL.revokeObjectURL(url);
-      };
-
-      setIsVoicePlaying(true);
-      await audio.play();
-    } catch (err) {
-      console.error('Audio playback failed:', err);
-      setIsVoicePlaying(false);
-      setPetActionState('idle');
-    } finally {
-      setIsVoiceLoading(false);
-    }
-  };
+      setVoiceNotice(null);
+      await presentCoordinatedResponse({
+        text: textToSpeak,
+        appendMessage: false,
+      });
+    },
+    [isVoicePlaying, stopActiveSpeech, presentCoordinatedResponse]
+  );
 
   const toggleSpeechRecognition = () => {
     if (isListening) {
@@ -1269,6 +1668,16 @@ export function OrchelliaPet() {
             <div className="flex items-center space-x-1 flex-shrink-0">
               <button
                 type="button"
+                onClick={toggleVoiceMute}
+                className="p-1.5 rounded-lg text-neutral-300 hover:text-white hover:bg-white/10 cursor-pointer"
+                aria-label={isVoiceMuted ? 'Unmute Orchéllia voice' : 'Mute Orchéllia voice'}
+                title={isVoiceMuted ? 'Unmute voice' : 'Mute voice'}
+              >
+                {isVoiceMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+              </button>
+
+              <button
+                type="button"
                 onClick={() => jumpToWalkthroughStep(tourStepIndex - 1)}
                 disabled={tourStepIndex === 0}
                 className="p-1.5 rounded-lg text-neutral-300 hover:text-white hover:bg-white/10 disabled:opacity-30 cursor-pointer"
@@ -1280,7 +1689,7 @@ export function OrchelliaPet() {
 
               <button
                 type="button"
-                onClick={() => setIsTourPaused((p) => !p)}
+                onClick={toggleTourPause}
                 className="p-1.5 rounded-lg text-white hover:bg-white/10 cursor-pointer"
                 aria-label={isTourPaused ? 'Resume walkthrough' : 'Pause walkthrough'}
                 title={isTourPaused ? 'Resume' : 'Pause'}
@@ -1364,6 +1773,20 @@ export function OrchelliaPet() {
 
                 <button
                   type="button"
+                  onClick={toggleVoiceMute}
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+                    isVoiceMuted
+                      ? 'text-neutral-500 hover:text-white hover:bg-white/10'
+                      : 'text-neutral-200 hover:text-white hover:bg-white/10'
+                  }`}
+                  title={isVoiceMuted ? 'Unmute Orchéllia voice' : 'Mute Orchéllia voice'}
+                  aria-label={isVoiceMuted ? 'Unmute Orchéllia voice' : 'Mute Orchéllia voice'}
+                >
+                  {isVoiceMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => {
                     if (zoomState.isZoomed && zoomState.target === '3d_scarf') {
                       resetZoom();
@@ -1409,7 +1832,7 @@ export function OrchelliaPet() {
                   {msg.role === 'assistant' ? (
                     <div className="w-full max-w-[94%] border-l border-neutral-700 pl-3.5">
                       <span className="block text-xs font-sans font-medium text-neutral-400 mb-1">
-                        Orchéllia
+                        {msg.meta ? `Orchéllia · ${msg.meta}` : 'Orchéllia'}
                       </span>
                       <p className="text-[13px] leading-[1.6] font-sans text-neutral-100 select-text">
                         {msg.content}
