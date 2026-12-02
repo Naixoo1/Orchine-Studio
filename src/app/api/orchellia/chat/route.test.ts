@@ -107,4 +107,46 @@ describe('/api/orchellia/chat grounded data & autonomous navigation', () => {
       ])
     );
   });
+
+  it('explains highlighted page text directly without returning a greeting', async () => {
+    const botanicalExplainRes = await POST(
+      makeChatRequest(
+        [{ role: 'user', content: 'Explain "Bunga Telang"' }],
+        {
+          currentRoute: '/studio',
+          selectionContext: {
+            selectedText: 'Bunga Telang',
+            selectionSection: 'lookbook',
+            surroundingText: 'Bunga Telang: Menghasilkan warna biru keunguan atau biru kehijauan.',
+          },
+        }
+      )
+    );
+    const botanicalData = await botanicalExplainRes.json();
+    expect(botanicalExplainRes.status).toBe(200);
+    expect(botanicalData.message).toContain('Bunga Telang');
+    expect(botanicalData.message).toContain('Clitoria ternatea');
+    expect(botanicalData.message).not.toMatch(/I am ready to guide your visit/i);
+    expect(botanicalData.toolCalls).toEqual([]);
+
+    const arbitraryExplainRes = await POST(
+      makeChatRequest(
+        [{ role: 'user', content: 'Explain "Lightweight handmade edition"' }],
+        {
+          currentRoute: '/studio',
+          selectionContext: {
+            selectedText: 'Lightweight handmade edition',
+            selectionSection: 'collection',
+            surroundingText: 'Floravé — Lightweight handmade edition in Launch Editions.',
+          },
+        }
+      )
+    );
+    const arbitraryData = await arbitraryExplainRes.json();
+    expect(arbitraryExplainRes.status).toBe(200);
+    expect(arbitraryData.message).toContain('Lightweight handmade edition');
+    expect(arbitraryData.message).toContain('Cohort 11.2');
+    expect(arbitraryData.message).not.toMatch(/I am ready to guide your visit/i);
+    expect(arbitraryData.toolCalls).toEqual([]);
+  });
 });

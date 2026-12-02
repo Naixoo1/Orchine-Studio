@@ -9,7 +9,7 @@ import {
   StoreMediaView,
   SectionId,
 } from '@/store/useStudioStore';
-import { SCARVES, ScarfId } from '@/data/scarves';
+import { SCARVES, ScarfId, formatPrice } from '@/data/scarves';
 import { CLASS_INFO } from '@/data/team';
 import {
   X,
@@ -57,6 +57,14 @@ interface SelectionPillState {
   text: string;
   x: number;
   y: number;
+  sectionId?: string;
+  surroundingText?: string;
+}
+
+interface SelectionExplainContext {
+  selectedText?: string;
+  selectionSection?: string;
+  surroundingText?: string;
 }
 
 type PetActionState =
@@ -129,7 +137,7 @@ function buildWalkthroughSteps(scope: 'full' | 'collection' | 'craft'): Walkthro
     highlightId: 'collection',
     highlightText: '4 botanical launch scarves: Floravé, Sylvéa, Floriellé, Naturéa',
     narration:
-      'First inside Launch Editions: our four eco-print scarves — Floravé ($285), Sylvéa ($295), Floriellé ($320), and Naturéa ($310), crafted from natural floral and leaf imprints.',
+      `First inside Launch Editions: our four eco-print scarves — Floravé (${formatPrice(SCARVES.florave.price)}), Sylvéa (${formatPrice(SCARVES.sylvea.price)}), Floriellé (${formatPrice(SCARVES.florielle.price)}), and Naturéa (${formatPrice(SCARVES.naturea.price)}), crafted from natural floral and leaf imprints.`,
     durationMs: 6500,
   };
 
@@ -156,7 +164,7 @@ function buildWalkthroughSteps(scope: 'full' | 'collection' | 'craft'): Walkthro
         storeMedia: '3d',
         viewPreset: 'drape_detail',
         narration:
-          'Now inside the 3D Atelier Store looking closely at Naturéa ($310), crafted from Daun Mania, Bunga Asoka, and Daun Jati along the woven tassels.',
+          `Now inside the 3D Atelier Store looking closely at Naturéa (${formatPrice(SCARVES.naturea.price)}), crafted from Daun Mania, Bunga Asoka, and Daun Jati along the woven tassels.`,
         durationMs: 6500,
       },
     ];
@@ -167,7 +175,7 @@ function buildWalkthroughSteps(scope: 'full' | 'collection' | 'craft'): Walkthro
       collectionStep,
       {
         id: 'store-florave',
-        title: '3D Store — Floravé ($285)',
+        title: `3D Store — Floravé (${formatPrice(SCARVES.florave.price)})`,
         route: '/store',
         scarfId: 'florave',
         storeMedia: '3d',
@@ -178,12 +186,12 @@ function buildWalkthroughSteps(scope: 'full' | 'collection' | 'craft'): Walkthro
       },
       {
         id: 'store-florielle',
-        title: '3D Store — Floriellé ($320)',
+        title: `3D Store — Floriellé (${formatPrice(SCARVES.florielle.price)})`,
         route: '/store',
         scarfId: 'florielle',
         storeMedia: 0,
         narration:
-          'Switching to Floriellé ($320), composed of Bunga Tapak Dara, Tecomania, Kamboja, Asoka, Kertas, and Bunga Telang, shown in real studio photography alongside the interactive 3D stage.',
+          `Switching to Floriellé (${formatPrice(SCARVES.florielle.price)}), composed of Bunga Tapak Dara, Tecomania, Kamboja, Asoka, Kertas, and Bunga Telang, shown in real studio photography alongside the interactive 3D stage.`,
         durationMs: 6500,
       },
     ];
@@ -232,7 +240,7 @@ function buildWalkthroughSteps(scope: 'full' | 'collection' | 'craft'): Walkthro
       storeMedia: 0,
       viewPreset: 'drape_detail',
       narration:
-        'Switching to Floriellé ($320) and lookbook photography—visitors can freely toggle between real garment views, interactive 3D draping, and simulated checkout.',
+        `Switching to Floriellé (${formatPrice(SCARVES.florielle.price)}) and lookbook photography—visitors can freely toggle between real garment views, interactive 3D draping, and simulated checkout.`,
       durationMs: 6000,
     },
     {
@@ -490,10 +498,27 @@ export function OrchelliaPet() {
           const range = selection.getRangeAt(0);
           const rect = range.getBoundingClientRect();
           if (rect.width > 0 && rect.height > 0) {
+            const containerNode = range.commonAncestorContainer;
+            const containerEl =
+              containerNode.nodeType === 1
+                ? (containerNode as HTMLElement)
+                : containerNode.parentElement;
+            if (containerEl?.closest('.orchellia-pet-container')) {
+              return;
+            }
+            const sectionEl = containerEl?.closest('section[id], main, article');
+            const surroundingBlock = containerEl?.closest('p, li, article, section');
+            const surroundingText = surroundingBlock?.textContent
+              ?.trim()
+              .replace(/\s+/g, ' ')
+              .slice(0, 220);
+
             setSelectionPill({
               text,
               x: Math.min(Math.max(rect.left + rect.width / 2, 90), window.innerWidth - 120),
               y: Math.max(rect.top - 12, 16),
+              sectionId: sectionEl?.id || undefined,
+              surroundingText,
             });
           }
         } catch {
@@ -1313,7 +1338,7 @@ export function OrchelliaPet() {
 
   // Send message to Orchéllia with grounded route/scarf context
   const handleSendMessage = useCallback(
-    async (text: string) => {
+    async (text: string, selectionContext?: SelectionExplainContext) => {
       const trimmed = text.trim();
       if (!trimmed || isChatLoading) return;
 
@@ -1334,6 +1359,7 @@ export function OrchelliaPet() {
             messages: newMessages.map((m) => ({ role: m.role, content: m.content })),
             currentRoute: pathname,
             activeScarfId,
+            selectionContext,
           }),
         });
 
@@ -1377,7 +1403,7 @@ export function OrchelliaPet() {
         setIsChatLoading(false);
         setPetActionState('idle');
         await presentCoordinatedResponse({
-          text: 'The atelier breeze softened for a moment. Floravé ($285), Sylvéa ($295), Floriellé ($320), and Naturéa ($310) remain ready in the 3D Store—or ask for a full walkthrough.',
+          text: `The atelier breeze softened for a moment. Floravé (${formatPrice(SCARVES.florave.price)}), Sylvéa (${formatPrice(SCARVES.sylvea.price)}), Floriellé (${formatPrice(SCARVES.florielle.price)}), and Naturéa (${formatPrice(SCARVES.naturea.price)}) remain ready in the 3D Store—or ask for a full walkthrough.`,
           skipFetch: true,
         });
       }
@@ -1599,15 +1625,20 @@ export function OrchelliaPet() {
         >
           <button
             onClick={() => {
-              const query = `Explain this in Orchiné Studio: "${selectionPill.text}"`;
+              const selected = selectionPill;
+              const query = `Explain "${selected.text}"`;
               setSelectionPill(null);
               setIsChatOpen(true);
-              handleSendMessage(query);
+              handleSendMessage(query, {
+                selectedText: selected.text,
+                selectionSection: selected.sectionId,
+                surroundingText: selected.surroundingText,
+              });
             }}
             className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg bg-[#18181A] text-white border border-neutral-600 shadow-xl hover:border-white transition-colors text-xs font-medium cursor-pointer"
           >
             <Leaf className="w-3.5 h-3.5 text-neutral-300" />
-            <span>Ask Orchéllia</span>
+            <span>Explain with Orchéllia</span>
           </button>
           <div className="w-2.5 h-2.5 bg-[#18181A] border-r border-b border-neutral-600 rotate-45 mx-auto -mt-1.5" />
         </div>
