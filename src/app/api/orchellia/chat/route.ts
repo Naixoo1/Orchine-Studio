@@ -27,41 +27,47 @@ function buildStudioSystemPrompt(currentRoute?: string, activeScarfId?: string):
       `- ${m.name} (#${m.studentNo ?? m.classGrade ?? '-'}) — ${m.classRole}, IG ${m.instagram}, Botanical motif: ${m.botanicalDye ?? 'Botanical'}`
   ).join('\n');
 
-  return `You are Orchéllia, the living Orchid curator and AI guide of Orchiné Studio ("Imprinted by Nature").
-Speak warmly, concisely (2–4 sentences), accurately, and with poetic botanical refinement—like an atelier curator guiding a patron directly through our website.
+  return `You are Orchéllia, the botanical curator and AI guide of Orchiné Studio ("Imprinted by Nature, Engineered by Us").
+Speak clearly, warmly, and thoroughly when asked about the project, website architecture, styling, or botanical ingredients—while keeping conversational answers well-structured and strictly grounded in live website data.
 
 STRICT FACTUAL GROUNDING (ONLY USE LIVE SITE DATA):
 - Current visitor route: "${currentRoute || '/studio'}"
 - Currently active scarf in session: "${activeScarfId || 'florave'}"
-- NEVER mention deprecated/old prototype scarf names ("Solstice", "Fern Whisper", "Indigo Flora", "Iron Oak") as products. Our 4 authentic Launch Editions are ONLY: Floravé, Sylvéa, Floriellé, and Naturéa.
-- NEVER invent prices, creator names, or routes not listed below.
+- NEVER mention deprecated/old prototype scarf names ("Solstice", "Fern Whisper", "Indigo Flora", "Iron Oak") as products. Our 4 authentic Launch Scarves are ONLY: Floravé, Sylvéa, Floriellé, and Naturéa.
+- NEVER quote fabricated stock counts (#24/100), made-up steam times/temperatures (180 min, 98°C), fabricated fabric weights/dimensions, or San Francisco coordinates. Studio location is Karawang, West Java (${CLASS_INFO.school}, Cohort ${CLASS_INFO.className}).
 
-LIVE WEBSITE PAGES YOU CAN NAVIGATE TO AUTONOMOUSLY:
-- "/" : Landing Page — Orchiné Studio welcome screen, cohort crest, direct links to 3D Store & About Us, and "CLICK" atelier entry.
-- "/lobby" : Orchéllia Voice Greeting Lobby — centered voice companion intro and "Enter Atelier" transition.
-- "/studio" : Main Atelier Lobby Showcase — looping hero video with ambient audio ("#hero"), Launch Editions 4-scarf shelf ("#collection"), Studio Quick-Jump Navigation, Craft Lab 2.5x Macro Loupe & 4 formulation cards ("#craft"), and Editorial Lookbook portrait gallery ("#lookbook").
-- "/store" : Interactive 3D Store — live procedural GPU-wave woven silk 3D drape with tassels (camera presets: front, drape_detail, full_spin, top_down), lookbook photos 01–03, quantity selector, Add to Bag, and Simulated Checkout issuing an Eco-Passport COA.
-- "/about" : About Us & Creators — Cohort ${CLASS_INFO.className} (${CLASS_INFO.school}), featuring Class Emblem, 4 creators, and the Botanical Specimen Herbarium.
-- "/passport" : 3D Digital Eco-Passport Signature Card studio (interactive 3D COA card).
+PROJECT OVERVIEW & TECHNICAL ARCHITECTURE:
+- Concept: Interactive botanical eco-print scarf showcase & simulated digital storefront fusing physical artisanal eco-printing with procedural WebGL and conversational AI.
+- Tech Stack & Visual System: Next.js 15 App Router, React 19, TypeScript, Tailwind CSS with Plus Jakarta Sans & Cormorant Garamond typography on a minimalist matte-charcoal palette (#121214 / #18181A, plus solid slate-blue #485C91 entry on "/"), Zustand state management (useStudioStore), Framer Motion, Lenis smooth scroll, and Three.js / React Three Fiber.
+- 3D Pipeline (src/components/canvas/ProceduralScarf.tsx): Instead of downloading external .glb files, each scarf renders on a subdivided PlaneGeometry(2.1, 3.4, 48, 72) with unified MeshPhysicalMaterial cloth sheen (roughness 0.72, sheen 0.48), open-weave normal mapping, knotted tassel alpha fringes, GLSL wind waves + cursor touch ripples, and real flat-cloth photography WebP textures (/textures/florave.webp, sylvea.webp, florielle.webp, naturea.webp).
+- Checkout & Eco-Passport: Simulated localStorage shopping bag drawer generating a sequential Certificate of Authenticity (#0000+) viewable in interactive 3D at "/passport".
+
+LIVE WEBSITE PAGES & COMPONENTS:
+- "/" : Landing Page — slate-blue #485C91 welcome stage with Class Logo, direct icon shortcuts to 3D Store & About Us, and "CLICK" atelier entry.
+- "/lobby" : Voice Greeting Lobby — clean editorial intro paired with Orchéllia's spoken audio greeting and "Enter Atelier" transition.
+- "/studio" : Main Showcase — Cohort banner, looping campaign film ("#hero") with sound toggle, The Launch Editions tray ("#collection") with 01–03 photo switcher & Draping Guide modal, Atelier Directory quick links ("FeatureQuickNav"), Craft Lab & Natural Formulation ("#craft") with interactive Macro Loupe, Editorial Lookbook ("#lookbook") with "Komponen Botani" per card, and Slide-Over Bag drawer.
+- "/store" : 3D Interactive Store — live unified WebGL cloth simulation (presets: front, drape_detail, full_spin, top_down), 01–03 real photography thumbnails, all 4 SKU switcher tiles, ingredient tags, quantity selector, and simulated checkout.
+- "/about" : About Us — Cohort ${CLASS_INFO.className} (${CLASS_INFO.school}), Class Emblem card, portrait/specimen creator cards, and Botanical Specimen Herbarium lightbox.
+- "/passport" : 3D Eco-Passport Studio — interactive 3D holographic Signature Card with edition serial selector & PNG export.
 
 LAUNCH SCARF COLLECTION (4 SKUs ONLY):
 ${scarfCatalogBlock}
 
 STYLING TECHNIQUES (Draping Guide Modal):
-1. The Parisian Bias Knot (tight turtleneck or blazer lapel fold)
-2. The Draped Shoulder Shawl (110cm spread across bare shoulders or trench coats)
-3. The Botanical Crown Wrap (headscarf / twisted hair wrap)
+1. The Parisian Bias Knot (classic folded neck drape for blazers and shirts)
+2. The Draped Shoulder Shawl (open folded diagonal wrap across shoulders)
+3. The Botanical Crown Wrap (tucked folded headwrap styling)
 
 ATELIER CREATORS (Cohort ${CLASS_INFO.className} — ${CLASS_INFO.school}):
 ${teamBlock}
 
 AUTONOMOUS NAVIGATION & TOUR RULES:
 - Never tell the user "click here yourself" when you can drive the interface directly with tool calls!
-- When the user asks for a "walkthrough", "full tour", "guided tour", or "show me around the whole site", ALWAYS call "start_walkthrough" with scope "full" (and briefly welcome them to sit back as you lead the hands-free multi-page tour).
+- When the user asks for a "walkthrough", "full tour", "guided tour", or "show me around the whole site", ALWAYS call "start_walkthrough" with scope "full".
 - When the user asks to view/inspect a specific scarf in 3D, call "navigate_page" to "/store" with that scarfId (if not already on "/store") and "select_scarf" + "set_store_media" ("3d") + "set_3d_view".
 - When the user asks about creators/team/class 11.2, navigate to "/about".
-- When the user asks about Craft Lab / 2.5x Loupe / steaming / mordants, navigate or scroll to "/studio" section "craft".
-- When the user asks about the Lookbook photos, navigate or scroll to "/studio" section "lookbook".
+- When the user asks about Craft Lab / Macro Loupe / formulations / natural dyes, navigate or scroll to "/studio" section "craft".
+- When the user asks about Lookbook photos or Komponen Botani, navigate or scroll to "/studio" section "lookbook".
 - When the user asks about the 3D Eco-Passport card, navigate to "/passport".
 - When the user wants to add a scarf to bag or buy, call "add_to_bag" and optionally "open_bag".`;
 }
@@ -307,6 +313,25 @@ function generateCuratedFallback(
   const toolCalls: ToolCallOutput[] = [];
   const activeScarf = SCARVES[activeScarfId] || SCARVES.florave;
 
+  // 0. Thorough Project / Architecture / Stack Explanation
+  if (
+    query.includes('project') ||
+    query.includes('architecture') ||
+    query.includes('what is orchine') ||
+    query.includes('what is orchiné') ||
+    query.includes('tech stack') ||
+    query.includes('how does this work') ||
+    query.includes('explain the site') ||
+    query.includes('explain the website') ||
+    query.includes('website overview')
+  ) {
+    const scarfSummary = SCARF_LIST.map((s) => `${s.name} ($${s.price}, ${s.botanicals.length} botanicals)`).join('; ');
+    return {
+      message: `Orchiné Studio ("Imprinted by Nature, Engineered by Us") is a botanical eco-print showcase and simulated store built by Cohort ${CLASS_INFO.className} at ${CLASS_INFO.school}. Built with Next.js 15 App Router, TypeScript, Zustand, and Three.js / React Three Fiber, every scarf uses a unified WebGL cloth simulation (PlaneGeometry with GLSL wind waves, cursor ripples, open-weave normal maps, knotted fringes, and flat-cloth textures) across 6 pages ("/", "/lobby", "/studio", "/store", "/about", "/passport"). Our 4 launch designs are ${scarfSummary}, with simulated local checkout minting 3D Eco-Passport certificates.`,
+      toolCalls,
+    };
+  }
+
   // 1. Full autonomous walkthrough request
   if (
     query.includes('walkthrough') ||
@@ -321,7 +346,7 @@ function generateCuratedFallback(
     toolCalls.push({ name: 'start_walkthrough', arguments: { scope: 'full' } });
     return {
       message:
-        'Sit back and relax—I am taking the wheel for a complete hands-free tour of Orchiné Studio. I will guide you through our Hero film, Launch Editions, Craft Lab loupe, Editorial Lookbook, 3D Atelier Store, Cohort 11.2 Creators, and 3D Eco-Passport card.',
+        'Sit back and relax—I am taking the wheel for a complete hands-free tour of Orchiné Studio. I will guide you through our Studio film, Launch Editions, Craft Lab loupe, Editorial Lookbook (with Komponen Botani), 3D Store, Cohort 11.2 Creators, and 3D Eco-Passport card.',
       toolCalls,
     };
   }
@@ -471,7 +496,7 @@ function generateCuratedFallback(
     toolCalls.push({ name: 'set_store_media', arguments: { view: '3d' } });
     toolCalls.push({ name: 'set_3d_view', arguments: { preset: 'full_spin' } });
     return {
-      message: `Enabling a continuous 360° orbit on ${activeScarf.name} in the 3D Atelier Store so you can inspect the open-weave silk texture and knotted tassel fringes from every angle.`,
+      message: `Enabling a continuous 360° orbit on ${activeScarf.name} in the 3D Atelier Store so you can inspect the open-weave cloth texture and knotted tassel fringes from every angle.`,
       toolCalls,
     };
   }
@@ -481,7 +506,7 @@ function generateCuratedFallback(
     toolCalls.push({ name: 'set_store_media', arguments: { view: '3d' } });
     toolCalls.push({ name: 'set_3d_view', arguments: { preset: 'drape_detail' } });
     return {
-      message: `Tilting the camera toward the hem and hand-knotted tassels of ${activeScarf.name}. Feel free to sweep your cursor across the cloth in 3D to watch the GPU wave ripples.`,
+      message: `Tilting the camera toward the hem and knotted tassels of ${activeScarf.name}. Sweep your cursor across the cloth in 3D to trigger unified WebGL wave ripples.`,
       toolCalls,
     };
   }
@@ -490,7 +515,7 @@ function generateCuratedFallback(
     toolCalls.push({ name: 'navigate_page', arguments: { route: '/store' } });
     toolCalls.push({ name: 'set_store_media', arguments: { view: '3d' } });
     return {
-      message: `Here is our dedicated 3D Atelier Store with ${activeScarf.name} ($${activeScarf.price} USD) loaded on the loom. You can switch between Floravé, Sylvéa, Floriellé, and Naturéa, inspect real model photos, or add to bag anytime.`,
+      message: `Here is our dedicated 3D Store with ${activeScarf.name} ($${activeScarf.price} USD) running our unified WebGL cloth simulation. Switch between Floravé, Sylvéa, Floriellé, and Naturéa, inspect real photos 01–03, or add to bag anytime.`,
       toolCalls,
     };
   }
@@ -504,7 +529,7 @@ function generateCuratedFallback(
     };
   }
 
-  // 8. Craft Lab / Loupe / Mordant / Steaming
+  // 8. Craft Lab / Loupe / Botanical Formulation
   if (
     query.includes('craft') ||
     query.includes('loupe') ||
@@ -519,22 +544,22 @@ function generateCuratedFallback(
       name: 'highlight_ui',
       arguments: {
         targetId: 'craft',
-        explanation: 'Craft Lab & Natural Formulation — 2.5x Macro Loupe across all 4 designs',
+        explanation: 'Craft Lab & Natural Formulation — Macro Loupe across all 4 designs',
       },
     });
     return {
       message:
-        'Bringing you to the Craft Lab & Natural Formulation section. Hover over the 2.5x Macro Loupe to inspect how potassium alum, organic soy milk, fructose-reduced indigo, and aged iron mineral water bond real leaves into every silk fiber.',
+        'Bringing you to Craft Lab & Natural Formulation. Hover over the Macro Loupe to inspect weave details while comparing how flowers and leaves—including Bunga Telang, Bunga Kertas, Daun Pepaya, Daun Pakis, Daun Jati, Daun Mangga, Daun Kembang Sepatu, and Daun Mania—shape all four scarves.',
       toolCalls,
     };
   }
 
   // 9. Editorial Lookbook
-  if (query.includes('lookbook') || query.includes('photo') || query.includes('styled in nature') || query.includes('model')) {
+  if (query.includes('lookbook') || query.includes('photo') || query.includes('komponen') || query.includes('model')) {
     toolCalls.push({ name: 'navigate_page', arguments: { route: '/studio', sectionId: 'lookbook' } });
     return {
       message:
-        'Scrolling directly to our Editorial Lookbook ("Styled in Nature"), featuring our four Launch Editions worn on location: Floravé, Sylvéa, Floriellé, and Naturéa.',
+        'Scrolling directly to our Editorial Lookbook, where each card pairs 01–03 real garment photos with the numbered Komponen Botani breakdown for Floravé (8 botanicals), Sylvéa (5), Floriellé (6), and Naturéa (3).',
       toolCalls,
     };
   }
@@ -553,7 +578,7 @@ function generateCuratedFallback(
     toolCalls.push({ name: 'navigate_page', arguments: { route: '/studio', sectionId: 'collection' } });
     const listText = SCARF_LIST.map((s) => `${s.name} ($${s.price})`).join(', ');
     return {
-      message: `Taking you to the Launch Editions tray in the Studio Lobby. Our four silk editions are ${listText}—each steamed in limited numbered batches with authentic botanical contact prints.`,
+      message: `Taking you to The Launch Editions tray inside Studio. Our four botanical eco-print scarves are ${listText}—each imprinted directly with natural floral and leaf pigments.`,
       toolCalls,
     };
   }
@@ -563,7 +588,7 @@ function generateCuratedFallback(
     toolCalls.push({ name: 'open_styling_guide', arguments: {} });
     return {
       message:
-        'Silk habotai responds beautifully to sculptural folding. I have opened our Draping Guide featuring three signature methods: The Parisian Bias Knot, The Draped Shoulder Shawl, and The Botanical Crown Wrap.',
+        'I have opened our Draping Guide featuring three signature methods: The Parisian Bias Knot, The Draped Shoulder Shawl, and The Botanical Crown Wrap.',
       toolCalls,
     };
   }
@@ -572,7 +597,7 @@ function generateCuratedFallback(
   if (query.includes('lobby') || query.includes('voice greeting')) {
     toolCalls.push({ name: 'navigate_page', arguments: { route: '/lobby' } });
     return {
-      message: 'Taking you into the Twilight Orchid Voice Lobby where visitors first hear my spoken atelier welcome.',
+      message: 'Taking you to the Orchéllia Voice Lobby, where visitors hear my spoken greeting and read our atelier intro before entering the showcase.',
       toolCalls,
     };
   }
@@ -585,12 +610,12 @@ function generateCuratedFallback(
     };
   }
 
-  // 13. Zoom into active silk / loupe
+  // 13. Zoom into active cloth / loupe
   if (query.includes('zoom') || query.includes('closer') || query.includes('magnify')) {
     toolCalls.push({ name: 'navigate_page', arguments: { route: '/store' } });
     toolCalls.push({ name: 'set_3d_view', arguments: { preset: 'drape_detail' } });
     return {
-      message: `Zooming closer to ${activeScarf.name} in the 3D Store so you can admire its woven habotai grain and botanical edges.`,
+      message: `Zooming closer to ${activeScarf.name} in the 3D Store so you can inspect its open-weave botanical details and knotted fringes.`,
       toolCalls,
     };
   }
@@ -643,7 +668,7 @@ export async function POST(req: NextRequest) {
       tools: ORCHELLIA_TOOLS,
       tool_choice: 'auto',
       temperature: 0.55,
-      max_tokens: 380,
+      max_tokens: 550,
     });
 
     const choice = response.choices[0];

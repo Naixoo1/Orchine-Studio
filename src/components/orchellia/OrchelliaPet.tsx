@@ -174,7 +174,7 @@ function buildWalkthroughSteps(scope: 'full' | 'collection' | 'craft'): Walkthro
         scarfId: 'florielle',
         storeMedia: 0,
         narration:
-          'Switching to Floriellé (with Tapak Dara, Tecomania, Kamboja, Asoka, Kertas & Bunga Telang), shown alongside the interactive 3D stage.',
+          'Switching to Floriellé ($320), composed of Bunga Tapak Dara, Tecomania, Kamboja, Asoka, Kertas, and Bunga Telang, shown in real studio photography alongside the interactive 3D stage.',
         durationMs: 6500,
       },
     ];
@@ -188,42 +188,42 @@ function buildWalkthroughSteps(scope: 'full' | 'collection' | 'craft'): Walkthro
       sectionId: 'hero',
       scarfId: 'florave',
       narration:
-        'Welcome aboard our guided walkthrough of Orchiné Studio. Starting inside the Atelier Lobby with our ambient botanical campaign film before we explore every collection and room.',
+        'Welcome aboard our guided walkthrough of Orchiné Studio. We begin on the Studio Showcase with our looping atelier campaign film before exploring every collection, formulation, and 3D room.',
       durationMs: 5500,
     },
     collectionStep,
     craftStep,
     {
       id: 'studio-lookbook',
-      title: 'Styled in Nature Lookbook',
+      title: 'Editorial Lookbook & Komponen Botani',
       route: '/studio',
       sectionId: 'lookbook',
       highlightId: 'lookbook',
-      highlightText: 'Editorial portraits across all 4 Launch Editions',
+      highlightText: '4 scarf designs with lookbook shots 01–03 and Komponen Botani breakdown',
       narration:
-        'Next is the Editorial Lookbook ("Styled in Nature"), presenting outdoor lookbook portraits of Floravé, Sylvéa, Floriellé, and Naturéa styled in movement.',
-      durationMs: 6000,
+        'Next is the Editorial Lookbook, pairing real location photography with the complete Komponen Botani breakdown for Floravé (8 botanicals), Sylvéa (5), Floriellé (6), and Naturéa (3).',
+      durationMs: 6500,
     },
     {
       id: 'store-3d',
-      title: '3D Store — Interactive Silk Loom',
+      title: '3D Store — Unified WebGL Loom',
       route: '/store',
       scarfId: 'florave',
       storeMedia: '3d',
       viewPreset: 'full_spin',
       narration:
-        'Now arriving inside the dedicated 3D Interactive Store. Watch Floravé spin gently in real time with woven habotai luster, knotted tassels, and responsive cursor physics.',
+        'Arriving inside the dedicated 3D Store. Every scarf shares our unified WebGL cloth physics shader with flat-cloth photography textures, woven normal mapping, cursor ripples, and knotted fringes.',
       durationMs: 6500,
     },
     {
       id: 'store-variant',
-      title: 'Floriellé 3D & Real Lookbook View',
+      title: 'Floriellé 3D & Lookbook Switcher',
       route: '/store',
       scarfId: 'florielle',
       storeMedia: 0,
       viewPreset: 'drape_detail',
       narration:
-        'Switching to Floriellé ($320, Edition III) and displaying lookbook view 01—patrons can toggle freely between interactive 3D draping, model shots, and bag checkout.',
+        'Switching to Floriellé ($320) and lookbook photography—visitors can freely toggle between real garment views, interactive 3D draping, and simulated checkout.',
       durationMs: 6000,
     },
     {
@@ -238,7 +238,7 @@ function buildWalkthroughSteps(scope: 'full' | 'collection' | 'craft'): Walkthro
       title: '3D Digital Eco-Passport',
       route: '/passport',
       narration:
-        'Our final stop is the 3D Eco-Passport Studio, where every simulated acquisition mints a custom digital Certificate of Authenticity card. Feel free to ask me any question from here!',
+        'Our final stop is the 3D Eco-Passport studio, where simulated orders mint sequential Certificate of Authenticity cards tied to Karawang, West Java. Ask me anything about the project!',
       durationMs: 6500,
     },
   ];
@@ -1086,6 +1086,10 @@ export function OrchelliaPet() {
   const getDynamicContextSuggestions = () => {
     const activeName = activeScarf?.name || 'Floravé';
     const items: { label: string; action: () => void }[] = [
+      {
+        label: 'Explain this project',
+        action: () => handleSendMessage('Give me a thorough explanation of the Orchiné Studio project and its architecture.'),
+      },
       {
         label: 'Full Studio Walkthrough',
         action: () => handleSendMessage('Give me a full walkthrough of the website'),

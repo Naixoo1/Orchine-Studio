@@ -35,6 +35,20 @@ describe('/api/orchellia/chat grounded data & autonomous navigation', () => {
     }
   });
 
+  it('gives a thorough, accurate project explanation covering stack, WebGL physics, and Cohort 11.2', async () => {
+    const res = await POST(
+      makeChatRequest([{ role: 'user', content: 'Give me a thorough explanation of the Orchiné Studio project and its architecture.' }])
+    );
+    const data = await res.json();
+    expect(res.status).toBe(200);
+    expect(data.message).toContain('Cohort 11.2');
+    expect(data.message).toContain('Next.js 15');
+    expect(data.message).toContain('PlaneGeometry');
+    expect(data.message).toContain('Floravé');
+    expect(data.message).toContain('Naturéa');
+    expect(data.message).not.toMatch(/2\.5×|98°C|180 minutes|14 momme/i);
+  });
+
   it('triggers start_walkthrough tool when user asks for a full tour', async () => {
     const res = await POST(
       makeChatRequest([{ role: 'user', content: 'Please give me a full walkthrough of the website' }])
