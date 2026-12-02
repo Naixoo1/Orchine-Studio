@@ -90,7 +90,7 @@ export function LookbookGrid() {
               </div>
 
               {/* Botanical Components Box */}
-              <div className="flex-1 flex flex-col justify-between">
+              <div className="flex-1 flex flex-col">
                 <div className="rounded-lg bg-[#121214] border border-neutral-800/90 p-3 flex-1">
                   <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-neutral-800">
                     <span className="text-xs font-medium text-neutral-200">
@@ -119,11 +119,6 @@ export function LookbookGrid() {
                       </li>
                     ))}
                   </ol>
-                </div>
-
-                <div className="mt-3 pt-2.5 border-t border-neutral-800 flex items-center justify-between text-xs text-neutral-400">
-                  <span>{item.material}</span>
-                  <span>{item.weave}</span>
                 </div>
               </div>
             </article>
